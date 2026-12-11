@@ -79,30 +79,27 @@ fun PosScreen(token: String, pairedPrinters: List<Pair<String, String>> = emptyL
     val total = data?.menu?.sumOf { it.price * (cart[it.id] ?: 0) } ?: 0L
 
     fun checkout() {
-        if (total <= 0L) {
-            message = "Pilih produk terlebih dahulu."
-            return
+        if (total <= 0L) { message = "Pilih produk terlebih dahulu."; return }
+        if (paymentMethod == "CASH" && data?.cashSession == null) { message = "Buka sesi kas sebelum menerima pembayaran tunai."; return }
+        val receiptItems = data?.menu.orEmpty().filter { (cart[it.id] ?: 0) > 0 }.map {
+            BluetoothPrinter.ReceiptItem(it.name, cart[it.id] ?: 0, it.price)
         }
-        if (paymentMethod == "CASH" && data?.cashSession == null) {
-            message = "Buka sesi kas sebelum menerima pembayaran tunai."
-            return
+        val paymentLabel = when (paymentMethod) {
+            "CASH" -> "Tunai"
+            "BANK_TRANSFER" -> "Transfer"
+            "QRIS" -> "QRIS"
+            "OTHER" -> "Lainnya"
+            else -> "Belum dibayar"
         }
         scope.launch {
             submitting = true
             message = null
             val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    PosApi.createSale(
-                        token,
-                        cart,
-                        paymentMethod,
-                        if (paymentMethod == null) 0L else (paymentAmount.toLongOrNull() ?: total),
-                        paymentReference
-                    )
-                }
+                runCatching { PosApi.createSale(token, cart, paymentMethod, if (paymentMethod == null) 0L else (paymentAmount.toLongOrNull() ?: total), paymentReference) }
             }
             result.onSuccess {
-                message = "Penjualan ${it.saleNumber} berhasil dicatat • ${PosApi.formatRupiah(it.total)}"
+                message = "Penjualan " + it.saleNumber + " berhasil dicatat • " + PosApi.formatRupiah(it.total)
+                receipt = PosReceiptState(it.saleNumber, it.total, receiptItems, paymentLabel)
                 cart = emptyMap()
                 paymentAmount = ""
                 refresh()
@@ -112,6 +109,7 @@ fun PosScreen(token: String, pairedPrinters: List<Pair<String, String>> = emptyL
     }
 
     LaunchedEffect(token) { refresh() }
+    LaunchedEffect(pairedPrinters) { if (selectedPrinter.isBlank() && pairedPrinters.isNotEmpty()) selectedPrinter = pairedPrinters.first().second }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Card(Modifier.fillMaxWidth()) {
