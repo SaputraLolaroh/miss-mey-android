@@ -54,11 +54,11 @@ object BluetoothPrinter {
                 fun send(text: String) {
                     val safe = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
                         .replace("\\p{M}+".toRegex(), "")
-                        .map { if (it.code in 32..126 || it == '\\n' || it == '\\r') it else '?' }
+                        .map { if (it.code in 32..126 || it == '\n' || it == '\r') it else '?' }
                         .joinToString("")
                     output.write(safe.toByteArray(Charsets.US_ASCII))
                 }
-                fun line(value: String = "") { send(value + "\\n") }
+                fun line(value: String = "") { send(value + "\n") }
                 val width = 32
                 fun separator() = line("-".repeat(width))
                 fun money(value: Long) = "Rp " + java.text.DecimalFormat("#,##0", java.text.DecimalFormatSymbols(java.util.Locale("id", "ID"))).format(value)
