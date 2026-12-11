@@ -34,6 +34,12 @@ fun PosScreen(token: String) {
     var paymentReference by remember { mutableStateOf("") }
     var submitting by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var openingBalance by remember { mutableStateOf("0") }
+    var actualCash by remember { mutableStateOf("") }
+    var movementType by remember { mutableStateOf("CASH_IN") }
+    var movementAmount by remember { mutableStateOf("") }
+    var movementReason by remember { mutableStateOf("") }
+    var cashBusy by remember { mutableStateOf(false) }
 
     fun refresh() {
         scope.launch {
@@ -42,6 +48,16 @@ fun PosScreen(token: String) {
             val result = withContext(Dispatchers.IO) { runCatching { PosApi.load(token) } }
             result.onSuccess { data = it }.onFailure { error = it.message ?: "Menu kasir belum dapat dimuat." }
             loading = false
+        }
+    }
+
+    fun runCashAction(action: () -> String) {
+        scope.launch {
+            cashBusy = true
+            message = null
+            val result = withContext(Dispatchers.IO) { runCatching(action) }
+            result.onSuccess { message = it; refresh() }.onFailure { message = it.message ?: "Aksi kas belum berhasil." }
+            cashBusy = false
         }
     }
 
@@ -84,13 +100,57 @@ fun PosScreen(token: String) {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Sesi kas", style = MaterialTheme.typography.titleMedium)
                 if (data?.cashSession != null) {
                     Text("Terbuka sejak ${data!!.cashSession!!.openedTime} WITA")
                     Text("Saldo awal: ${PosApi.formatRupiah(data!!.cashSession!!.openingBalance)}")
+                    OutlinedTextField(
+                        value = actualCash,
+                        onValueChange = { actualCash = it.filter(Char::isDigit) },
+                        label = { Text("Kas fisik saat tutup (Rp)") },
+                        singleLine = true
+                    )
+                    Button(
+                        onClick = { runCashAction { PosApi.closeCashSession(token, actualCash.toLongOrNull() ?: 0L) } },
+                        enabled = !cashBusy && actualCash.isNotBlank()
+                    ) { Text("Tutup & rekonsiliasi kas") }
+                    Spacer(Modifier.height(8.dp))
+                    Text("Mutasi kas manual", style = MaterialTheme.typography.titleSmall)
+                    listOf("CASH_IN" to "Kas masuk", "CASH_OUT" to "Kas keluar").forEach { (value, label) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = movementType == value, onClick = { movementType = value })
+                            Text(label)
+                        }
+                    }
+                    OutlinedTextField(
+                        value = movementAmount,
+                        onValueChange = { movementAmount = it.filter(Char::isDigit) },
+                        label = { Text("Jumlah mutasi (Rp)") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = movementReason,
+                        onValueChange = { movementReason = it },
+                        label = { Text("Alasan mutasi") },
+                        singleLine = true
+                    )
+                    TextButton(
+                        onClick = { runCashAction { PosApi.recordCashMovement(token, movementType, movementAmount.toLongOrNull() ?: 0L, movementReason.trim()) } },
+                        enabled = !cashBusy && (movementAmount.toLongOrNull() ?: 0L) > 0L && movementReason.trim().length >= 3
+                    ) { Text("Catat mutasi kas") }
                 } else {
                     Text("Belum ada sesi kas terbuka. Pembayaran tunai belum dapat diterima.")
+                    OutlinedTextField(
+                        value = openingBalance,
+                        onValueChange = { openingBalance = it.filter(Char::isDigit) },
+                        label = { Text("Saldo awal kas (Rp)") },
+                        singleLine = true
+                    )
+                    Button(
+                        onClick = { runCashAction { PosApi.openCashSession(token, openingBalance.toLongOrNull() ?: 0L) } },
+                        enabled = !cashBusy
+                    ) { Text("Buka sesi kas") }
                 }
             }
         }
