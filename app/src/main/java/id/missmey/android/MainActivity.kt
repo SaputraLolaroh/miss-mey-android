@@ -193,17 +193,6 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
         }
     }
 
-    fun executeOrderAction(action: () -> String) {
-        scope.launch {
-            orderActionLoading = true
-            orderActionMessage = null
-            val result = withContext(Dispatchers.IO) { runCatching(action) }
-            orderActionMessage = result.fold({ it }, { it.message ?: "Aksi pesanan gagal." })
-            orderActionLoading = false
-            if (result.isSuccess) refreshOrders()
-        }
-    }
-
     fun refreshOrders() {
         if (staff.role == "BAKER") return
         scope.launch {
@@ -212,6 +201,17 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
             val result = withContext(Dispatchers.IO) { runCatching { OrdersApi.load(sessionToken) } }
             result.onSuccess { orders = it }.onFailure { ordersError = it.message ?: "Daftar pesanan belum dapat dimuat." }
             ordersLoading = false
+        }
+    }
+
+    fun executeOrderAction(action: () -> String) {
+        scope.launch {
+            orderActionLoading = true
+            orderActionMessage = null
+            val result = withContext(Dispatchers.IO) { runCatching(action) }
+            orderActionMessage = result.fold({ it }, { it.message ?: "Aksi pesanan gagal." })
+            orderActionLoading = false
+            if (result.isSuccess) refreshOrders()
         }
     }
 
