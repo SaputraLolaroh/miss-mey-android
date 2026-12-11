@@ -41,6 +41,10 @@ Website tetap menjadi backend dan sumber kebenaran data. Semua endpoint mobile h
 
 **Penting:** endpoint API mobile belum dianggap tersedia hanya karena website memiliki halaman admin. Sebelum modul data diaktifkan, kontrak API harus diperiksa dan ditambahkan di repository website secara kompatibel. Jangan mengubah atau mengganti alur website yang sudah berjalan.
 
+## Autentikasi aplikasi
+
+Aplikasi memakai akun staf website melalui API `/api/mobile/v1/auth/**`. Token sesi disimpan terenkripsi menggunakan Android Keystore; kata sandi tidak disimpan. Integrasi belum dapat dipakai sampai branch backend `feature/mobile-auth-v1` digabung, migrasi `0065_mobile_staff_sessions.sql` diterapkan, dan website dideploy. Lihat kontrak API pada repository website di `docs/MOBILE_API_V1.md`.
+
 ## Printer
 
 Versi awal menargetkan printer thermal ESC/POS 58 mm melalui Bluetooth Classic SPP. Kompatibilitas bergantung pada dukungan SPP printer dan izin Bluetooth Android. AT-5805 menjadi perangkat uji awal. USB OTG dan printer lain dapat ditambahkan setelah diuji.
@@ -56,8 +60,11 @@ Jangan memasukkan `.env`, token pemilik, kata sandi, kredensial Neon, atau kunci
 - [x] Repository Android terpisah dibuat
 - [x] Fondasi Kotlin dan Jetpack Compose
 - [x] Kerangka izin Bluetooth dan koneksi printer SPP
-- [ ] Kontrak API mobile yang aman pada website
-- [ ] Login dan sinkronisasi sesi
+- [x] Fondasi layar login staf dan klien API autentikasi mobile
+- [x] Penyimpanan token terenkripsi memakai Android Keystore
+- [ ] Penggabungan dan deployment API autentikasi pada website
+- [ ] Migrasi sesi mobile diterapkan pada database Neon
+- [ ] Validasi login pada perangkat Android nyata
 - [ ] Implementasi modul admin secara bertahap
 - [ ] Uji cetak AT-5805 pada beberapa perangkat Android
 - [ ] Pengujian menyeluruh dan rilis APK
