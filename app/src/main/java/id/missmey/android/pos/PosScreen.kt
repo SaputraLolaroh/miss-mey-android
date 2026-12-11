@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 private data class PosReceiptState(
     val saleNumber: String,
     val total: Long,
+    val paidAmount: Long,
     val items: List<BluetoothPrinter.ReceiptItem>,
     val paymentMethod: String
 )
@@ -83,6 +84,7 @@ fun PosScreen(token: String, pairedPrinters: List<Pair<String, String>> = emptyL
         val receiptItems = data?.menu.orEmpty().filter { (cart[it.id] ?: 0) > 0 }.map {
             BluetoothPrinter.ReceiptItem(it.name, cart[it.id] ?: 0, it.price)
         }
+        val paidAmountAtCheckout = if (paymentMethod == null) 0L else (paymentAmount.toLongOrNull() ?: total)
         val paymentLabel = when (paymentMethod) {
             "CASH" -> "Tunai"
             "BANK_TRANSFER" -> "Transfer"
@@ -98,7 +100,7 @@ fun PosScreen(token: String, pairedPrinters: List<Pair<String, String>> = emptyL
             }
             result.onSuccess {
                 message = "Penjualan " + it.saleNumber + " berhasil dicatat • " + PosApi.formatRupiah(it.total)
-                receipt = PosReceiptState(it.saleNumber, it.total, receiptItems, paymentLabel)
+                receipt = PosReceiptState(it.saleNumber, it.total, paidAmountAtCheckout, receiptItems, paymentLabel)
                 cart = emptyMap()
                 paymentAmount = ""
                 refresh()
@@ -228,7 +230,7 @@ fun PosScreen(token: String, pairedPrinters: List<Pair<String, String>> = emptyL
                                     printBusy = true
                                     printMessage = null
                                     val result = withContext(Dispatchers.IO) {
-                                        runCatching { BluetoothPrinter.printReceipt(context, selectedPrinter, currentReceipt.saleNumber, currentReceipt.items, currentReceipt.total, currentReceipt.paymentMethod) }
+                                        runCatching { BluetoothPrinter.printReceipt(context, selectedPrinter, currentReceipt.saleNumber, currentReceipt.items, currentReceipt.total, currentReceipt.paidAmount, currentReceipt.paymentMethod) }
                                     }
                                     printMessage = result.fold({ "Perintah cetak struk berhasil dikirim." }, { "Cetak gagal: " + (it.message ?: "koneksi printer") })
                                     printBusy = false
