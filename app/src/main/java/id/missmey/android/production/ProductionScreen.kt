@@ -115,7 +115,7 @@ fun ProductionScreen(token: String) {
                 }
             }
 
-            if (current.canManageKloter && current.menus.isNotEmpty()) {
+            if ((current.canManageKloter || current.canCreateKloter) && current.menus.isNotEmpty()) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Kloter 1 dan 2", style = MaterialTheme.typography.titleMedium)
@@ -125,12 +125,14 @@ fun ProductionScreen(token: String) {
                                 Column(Modifier.padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text("Kloter ${kloter.number} • target ${kloter.target} • dibuat ${kloter.produced} • tersedia ${kloter.available}")
                                     Text("Dipesan ${kloter.reserved} • terjual ${kloter.sold} • ${kloter.status}")
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        TextButton(onClick = { act { ProductionApi.updateKloter(token, kloter.id, isOpen = !kloter.open) } }, enabled = !busy) {
-                                            Text(if (kloter.open) "Tutup" else "Buka")
-                                        }
-                                        TextButton(onClick = { act { ProductionApi.updateKloter(token, kloter.id, isFinal = !kloter.final) } }, enabled = !busy) {
-                                            Text(if (kloter.final) "Batal terakhir" else "Jadikan terakhir")
+                                    if (current.canManageKloter) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            TextButton(onClick = { act { ProductionApi.updateKloter(token, kloter.id, isOpen = !kloter.open) } }, enabled = !busy) {
+                                                Text(if (kloter.open) "Tutup" else "Buka")
+                                            }
+                                            TextButton(onClick = { act { ProductionApi.updateKloter(token, kloter.id, isFinal = !kloter.final) } }, enabled = !busy) {
+                                                Text(if (kloter.final) "Batal terakhir" else "Jadikan terakhir")
+                                            }
                                         }
                                     }
                                 }
@@ -139,11 +141,11 @@ fun ProductionScreen(token: String) {
                         val selected = current.menus.firstOrNull { it.id == selectedMenu } ?: current.menus.first()
                         val groupRounds = current.kloters.filter { it.group == selected.name || it.group == selected.stockGroup }
                         val nextNumber = (groupRounds.maxOfOrNull { it.number } ?: 0) + 1
-                        if (nextNumber <= 2) {
+                        if (current.canCreateKloter && nextNumber <= 2) {
                             Text("Tambah Kloter $nextNumber", style = MaterialTheme.typography.titleSmall)
                             current.menus.forEach { menu ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(selected = selectedMenu == menu.id, onClick = { selectedMenu = menu.id })
+                                    RadioButton(selected = selectedMenu == menu.id, onClick = { selectedMenu = menu.id; selectedKloter = current.kloters.firstOrNull { (it.group == menu.name || it.group == menu.stockGroup) && it.open }?.id.orEmpty() })
                                     Text(menu.name)
                                 }
                             }
@@ -186,7 +188,7 @@ fun ProductionScreen(token: String) {
                         }
                         OutlinedTextField(batchTarget, { batchTarget = it.filter(Char::isDigit) }, label = { Text("Target produksi (roti)") })
                         Button(
-                            onClick = { act { ProductionApi.createBatch(token, selectedMenu, selectedKloter.ifBlank { null }, batchTarget.toIntOrNull() ?: 24) } },
+                            onClick = { act { ProductionApi.createBatch(token, selectedMenu, selectedKloter.takeIf { id -> kloterOptions.any { it.id == id } }, batchTarget.toIntOrNull() ?: 24) } },
                             enabled = !busy && selectedMenu.isNotBlank() && (batchTarget.toIntOrNull() ?: 0) > 0,
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Buat jadwal batch") }
