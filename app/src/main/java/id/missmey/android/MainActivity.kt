@@ -431,7 +431,7 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
-            } else {
+            } else if (selected == AppSection.POS) {
                 item {
                     Text(
                         when (selected) {
