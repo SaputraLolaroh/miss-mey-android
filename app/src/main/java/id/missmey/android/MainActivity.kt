@@ -34,6 +34,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -172,6 +173,10 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
     var ordersError by remember { mutableStateOf<String?>(null) }
     var orderToConfirm by remember { mutableStateOf<OrderCard?>(null) }
     var orderToReject by remember { mutableStateOf<OrderCard?>(null) }
+    var orderToPay by remember { mutableStateOf<OrderCard?>(null) }
+    var paymentMethod by remember { mutableStateOf("CASH") }
+    var paymentAmount by remember { mutableStateOf("") }
+    var paymentReferenceInput by remember { mutableStateOf("") }
     var transferVerified by remember { mutableStateOf(false) }
     var paymentReference by remember { mutableStateOf("") }
     var rejectReason by remember { mutableStateOf("") }
@@ -398,6 +403,17 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                                 Text("• ${line.name} × ${line.quantity} (dikonfirmasi ${line.confirmedQuantity})", style = MaterialTheme.typography.bodyMedium)
                             }
                             Text("Total permintaan: ${OrdersApi.formatRupiah(order.requestedTotal)}", style = MaterialTheme.typography.titleSmall)
+                            if (order.saleId != null) {
+                                Text("Pembayaran: ${OrdersApi.formatRupiah(order.paidTotal)} / ${OrdersApi.formatRupiah(order.saleTotal)}", style = MaterialTheme.typography.bodySmall)
+                                if (order.paidTotal < order.saleTotal) {
+                                    TextButton(onClick = {
+                                        paymentMethod = "CASH"
+                                        paymentAmount = (order.saleTotal - order.paidTotal).toString()
+                                        paymentReferenceInput = ""
+                                        orderToPay = order
+                                    }) { Text("Catat pembayaran") }
+                                }
+                            }
                             if (order.status in listOf("SUBMITTED", "QUEUED", "REVIEWING")) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(onClick = {
@@ -536,6 +552,50 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
             },
             dismissButton = {
                 TextButton(onClick = { orderToConfirm = null }, enabled = !orderActionLoading) { Text("Batal") }
+            }
+        )
+    }
+
+    if (orderToPay != null) {
+        val order = orderToPay!!
+        AlertDialog(
+            onDismissRequest = { if (!orderActionLoading) orderToPay = null },
+            title = { Text("Catat pembayaran ${order.orderNumber}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Sisa pembayaran: ${OrdersApi.formatRupiah((order.saleTotal - order.paidTotal).coerceAtLeast(0L))}")
+                    listOf("CASH" to "Tunai", "BANK_TRANSFER" to "Transfer bank", "QRIS" to "QRIS", "OTHER" to "Lainnya").forEach { (value, label) ->
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            RadioButton(selected = paymentMethod == value, onClick = { paymentMethod = value })
+                            Text(label)
+                        }
+                    }
+                    OutlinedTextField(
+                        value = paymentAmount,
+                        onValueChange = { paymentAmount = it.filter(Char::isDigit) },
+                        label = { Text("Jumlah pembayaran (Rp)") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = paymentReferenceInput,
+                        onValueChange = { paymentReferenceInput = it },
+                        label = { Text("Referensi pembayaran (opsional)") },
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !orderActionLoading && (paymentAmount.toLongOrNull() ?: 0L) > 0L,
+                    onClick = {
+                        val amount = paymentAmount.toLongOrNull() ?: 0L
+                        executeOrderAction { OrdersApi.recordPayment(sessionToken, order.id, paymentMethod, amount, paymentReferenceInput) }
+                        orderToPay = null
+                    }
+                ) { Text(if (orderActionLoading) "Menyimpan…" else "Simpan pembayaran") }
+            },
+            dismissButton = {
+                TextButton(onClick = { orderToPay = null }, enabled = !orderActionLoading) { Text("Batal") }
             }
         )
     }
