@@ -475,7 +475,7 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                             Text("Total permintaan: ${OrdersApi.formatRupiah(order.requestedTotal)}", style = MaterialTheme.typography.titleSmall)
                             if (order.saleId != null) {
                                 Text("Pembayaran: ${OrdersApi.formatRupiah(order.paidTotal)} / ${OrdersApi.formatRupiah(order.saleTotal)}", style = MaterialTheme.typography.bodySmall)
-                                if (order.paidTotal < order.saleTotal) {
+                                if (!showOrderHistory && order.paidTotal < order.saleTotal) {
                                     TextButton(onClick = {
                                         paymentMethod = "CASH"
                                         paymentAmount = (order.saleTotal - order.paidTotal).toString()
