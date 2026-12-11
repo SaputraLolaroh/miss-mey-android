@@ -24,6 +24,14 @@ object MobileApi {
     fun me(token: String): JSONObject =
         request(method = "GET", path = "/auth/me", token = token)
 
+    fun dashboard(token: String): JSONObject =
+        request(method = "GET", path = "/dashboard", token = token)
+
+    fun orders(token: String, date: String? = null): JSONObject {
+        val suffix = if (date == null) "" else "?date=$date"
+        return request(method = "GET", path = "/orders$suffix", token = token)
+    }
+
     fun logout(token: String) {
         request(method = "POST", path = "/auth/logout", token = token)
     }
