@@ -1,0 +1,51 @@
+# Kontrak API Autentikasi Android
+
+Base URL produksi: `https://miss-mey-bms-saputra-lolaroh.vercel.app/api/mobile/v1`
+
+Semua endpoint hanya melalui HTTPS. Respons privat memakai `Cache-Control: no-store`.
+
+## Login
+
+`POST /auth/login`
+
+Request JSON:
+```json
+{
+  "username": "nama-pengguna-staf",
+  "password": "kata-sandi-staf",
+  "deviceName": "Nama perangkat Android"
+}
+```
+
+Berhasil: `200`, berisi `accessToken`, `expiresAt`, dan profil staf. Token dikirim pada request berikutnya sebagai `Authorization: Bearer <accessToken>`. Masa berlaku sesi awal 30 hari.
+
+Gagal: `400` untuk input tidak valid atau `401` untuk kredensial/akun tidak valid atau terkunci. Aturan lockout lima percobaan selama 15 menit menggunakan kolom akun staf yang sama dengan login website.
+
+## Profil dan validasi sesi
+
+`GET /auth/me`
+
+Header: `Authorization: Bearer <accessToken>`
+
+Berhasil mengembalikan profil staf dan peran terbaru. `401` berarti sesi tidak berlaku, kedaluwarsa, dicabut, akun nonaktif, atau versi sesi staf berubah.
+
+## Logout
+
+`POST /auth/logout`
+
+Header: `Authorization: Bearer <accessToken>`
+
+Mencabut sesi perangkat saat ini. Sesi website berbasis cookie tidak terpengaruh.
+
+## Peran
+
+- `OWNER`
+- `OPERATIONS`
+- `BAKER`
+- `DEVELOPER`
+
+Peran yang dikembalikan hanya informasi UI. Setiap endpoint data tetap wajib melakukan pemeriksaan role di server. Jangan mengandalkan penyembunyian tombol pada aplikasi.
+
+## Catatan status implementasi
+
+Endpoint dibuat di branch `mobile-api-foundation` pada repository website. Migration `0065_mobile_sessions.sql` harus diterapkan ke Neon dan branch tersebut harus melewati pemeriksaan, review, serta deployment sebelum endpoint tersedia pada domain produksi. Jangan menganggap login Android sudah aktif di produksi sampai langkah tersebut selesai.
