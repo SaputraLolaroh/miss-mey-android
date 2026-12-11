@@ -29,6 +29,7 @@ data class ProductionData(
     val closureMessage: String?,
     val canManageProduction: Boolean,
     val canManageKloter: Boolean,
+    val canCreateKloter: Boolean,
     val canManageOperations: Boolean,
     val showCosts: Boolean
 )
@@ -72,7 +73,7 @@ object ProductionApi {
             ops?.optBoolean("accept_next_day_bookings") ?: true,
             ops?.optString("closure_message")?.takeIf { it.isNotBlank() && it != "null" },
             root.optBoolean("canManageProduction"), root.optBoolean("canManageKloter"),
-            root.optBoolean("canManageOperations"), root.optBoolean("showCosts"))
+            root.optBoolean("canCreateKloter"), root.optBoolean("canManageOperations"), root.optBoolean("showCosts"))
     }
 
     fun createBatch(token: String, itemId: String, kloterId: String?, quantity: Int): String {
