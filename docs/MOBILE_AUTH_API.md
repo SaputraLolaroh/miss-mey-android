@@ -37,6 +37,14 @@ Header: `Authorization: Bearer <accessToken>`
 
 Mencabut sesi perangkat saat ini. Sesi website berbasis cookie tidak terpengaruh.
 
+## Ringkasan dashboard
+
+`GET /dashboard`
+
+Header: `Authorization: Bearer <accessToken>`
+
+Mengembalikan ringkasan tanggal usaha WITA, pesanan hari ini, status produksi, stok menu, dan data dua kloter. Data omzet dan jumlah transaksi hanya dikirim untuk peran `OWNER` dan `OPERATIONS`; peran `BAKER` tidak menerima data keuangan. Endpoint tetap memvalidasi sesi dan peran di server.
+
 ## Peran
 
 - `OWNER`
