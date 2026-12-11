@@ -84,6 +84,21 @@ object PosApi {
         )
     }
 
+    fun openCashSession(token: String, openingBalance: Long): String =
+        request("https://miss-mey-bms-saputra-lolaroh.vercel.app/api/mobile/v1/cash/session", "POST", token,
+            JSONObject().put("action", "OPEN").put("openingBalance", openingBalance))
+            .optString("message", "Sesi kas dibuka.")
+
+    fun closeCashSession(token: String, actualCash: Long): String =
+        request("https://miss-mey-bms-saputra-lolaroh.vercel.app/api/mobile/v1/cash/session", "POST", token,
+            JSONObject().put("action", "CLOSE").put("actualCash", actualCash))
+            .optString("message", "Sesi kas ditutup.")
+
+    fun recordCashMovement(token: String, type: String, amount: Long, reason: String): String =
+        request("https://miss-mey-bms-saputra-lolaroh.vercel.app/api/mobile/v1/cash/movement", "POST", token,
+            JSONObject().put("movementType", type).put("amount", amount).put("reason", reason))
+            .optString("message", "Mutasi kas dicatat.")
+
     private fun request(url: String, method: String, token: String, body: JSONObject? = null): JSONObject {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = method
