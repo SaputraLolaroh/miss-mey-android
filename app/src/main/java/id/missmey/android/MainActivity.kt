@@ -4,6 +4,8 @@ import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -43,6 +45,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import id.missmey.android.printer.BluetoothPrinter
+import id.missmey.android.auth.AuthApi
+import id.missmey.android.auth.AuthResult
+import id.missmey.android.auth.AuthStore
+import id.missmey.android.auth.LoginScreen
+import id.missmey.android.auth.StaffProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -52,9 +59,79 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                MissMeyApp()
+                MissMeyRoot()
             }
         }
+    }
+}
+
+@Composable
+private fun MissMeyRoot() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val store = remember { AuthStore(context) }
+    var staff by remember { mutableStateOf<StaffProfile?>(null) }
+    var checkingSession by remember { mutableStateOf(true) }
+    var loginLoading by remember { mutableStateOf(false) }
+    var loginMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        val token = store.readToken()
+        if (token != null) {
+            staff = withContext(Dispatchers.IO) { runCatching { AuthApi.currentStaff(token) }.getOrNull() }
+            if (staff == null) store.clear()
+        }
+        checkingSession = false
+    }
+
+    when {
+        checkingSession -> Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            androidx.compose.material3.CircularProgressIndicator()
+            Text("Memeriksa sesi staf…")
+        }
+        staff == null -> LoginScreen(
+            loading = loginLoading,
+            message = loginMessage,
+            onLogin = { username, password ->
+                scope.launch {
+                    loginLoading = true
+                    loginMessage = null
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching { AuthApi.login(username, password) }
+                            .getOrElse { AuthResult.Failure("Koneksi gagal: " + (it.message ?: "coba lagi")) }
+                    }
+                    when (result) {
+                        is AuthResult.Success -> {
+                            store.saveToken(result.token)
+                            staff = result.staff
+                        }
+                        is AuthResult.Failure -> loginMessage = result.message
+                        is AuthResult.PasswordChangeRequired -> {
+                            loginMessage = result.message
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(result.url)))
+                            }
+                        }
+                    }
+                    loginLoading = false
+                }
+            }
+        )
+        else -> MissMeyApp(
+            staff = staff!!,
+            onLogout = {
+                scope.launch {
+                    val token = store.readToken()
+                    if (token != null) withContext(Dispatchers.IO) { AuthApi.logout(token) }
+                    store.clear()
+                    staff = null
+                    loginMessage = null
+                }
+            }
+        )
     }
 }
 
@@ -67,7 +144,7 @@ private enum class AppSection(val label: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MissMeyApp() {
+private fun MissMeyApp(staff: StaffProfile, onLogout: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf(AppSection.DASHBOARD) }
@@ -134,6 +211,21 @@ private fun MissMeyApp() {
                             "Aplikasi Android resmi pendamping website Miss Mey BMS.",
                             style = MaterialTheme.typography.bodyMedium
                         )
+                    }
+                }
+            }
+
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(staff.displayName, style = MaterialTheme.typography.titleSmall)
+                            Text("${staff.role} • @${staff.username}", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Button(onClick = onLogout) { Text("Keluar") }
                     }
                 }
             }
