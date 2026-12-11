@@ -27,10 +27,12 @@ import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -52,7 +54,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                MissMeyApp()
+                MissMeyRoot()
             }
         }
     }
@@ -67,7 +69,7 @@ private enum class AppSection(val label: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MissMeyApp() {
+internal fun MissMeyWorkspace(staffName: String, onLogout: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf(AppSection.DASHBOARD) }
@@ -93,7 +95,18 @@ private fun MissMeyApp() {
                 title = {
                     Column {
                         Text("Miss Mey")
-                        Text("Sistem Manajemen Bakehouse", style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            if (staffName.isBlank()) "Sistem Manajemen Bakehouse" else staffName,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onLogout) {
+                        androidx.compose.material3.Icon(
+                            Icons.Default.Logout,
+                            contentDescription = "Keluar"
+                        )
                     }
                 }
             )
