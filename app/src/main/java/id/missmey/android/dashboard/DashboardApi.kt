@@ -39,10 +39,10 @@ data class KloterStock(
 )
 
 object DashboardApi {
-    private const val URL = "https://miss-mey-bms-saputra-lolaroh.vercel.app/api/mobile/v1/dashboard"
+    private const val API_URL = "https://miss-mey-bms-saputra-lolaroh.vercel.app/api/mobile/v1/dashboard"
 
     fun load(token: String): DashboardSummary {
-        val connection = (URL(URL).openConnection() as HttpURLConnection).apply {
+        val connection = (URL(API_URL).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 15000
             readTimeout = 20000
