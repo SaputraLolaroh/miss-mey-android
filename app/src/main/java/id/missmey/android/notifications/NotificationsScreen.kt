@@ -53,7 +53,7 @@ fun NotificationsScreen(token:String) {
         }
         if(error!=null)Text(error!!,color=MaterialTheme.colorScheme.error)
         if(message!=null)Text(message!!,color=MaterialTheme.colorScheme.primary)
-        if((data?.unread?:0)>0)Button(onClick={markAll},enabled=!busy,modifier=Modifier.fillMaxWidth()){Text(if(busy)"Memproses…" else "Tandai semua sudah dibaca")}
+        if((data?.unread?:0)>0)Button(onClick={ markAll() },enabled=!busy,modifier=Modifier.fillMaxWidth()){Text(if(busy)"Memproses…" else "Tandai semua sudah dibaca")}
         if(data?.items.isNullOrEmpty())Text("Belum ada notifikasi.")
         data?.items?.forEach{item->
             Card(Modifier.fillMaxWidth()){
