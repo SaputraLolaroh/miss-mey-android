@@ -53,6 +53,17 @@ Header: `Authorization: Bearer <accessToken>`
 
 Mengembalikan maksimal 150 pesanan aktif untuk tanggal usaha WITA saat ini, beserta nomor antrean, nama dan kontak pelanggan, waktu masuk/pengambilan, rincian produk, jumlah terkonfirmasi, dan total permintaan. Akses dibatasi untuk `OWNER` dan `OPERATIONS`; akun `BAKER` menggunakan tampilan produksi dan tidak memperoleh daftar kontak pelanggan dari endpoint ini.
 
+## Aksi pesanan
+
+Semua aksi berikut membutuhkan bearer token dan hanya tersedia untuk `OWNER` serta `OPERATIONS`:
+
+- `POST /orders/{id}/confirm`: konfirmasi jumlah tiap baris. Untuk pesanan transfer, staf wajib memastikan dana benar-benar diterima dan mengirim `paymentVerified: true`; referensi transfer opsional.
+- `POST /orders/{id}/reject`: menolak pesanan dengan alasan wajib.
+- `POST /orders/{id}/payment`: mencatat pembayaran tunai, transfer bank, QRIS, atau metode lain.
+- `POST /orders/{id}/status`: `{"action":"READY"}` untuk menandai siap diambil, atau `{"action":"COMPLETED"}` untuk menyelesaikan. Server menolak penyelesaian jika pembayaran belum lunas.
+
+Semua perubahan memakai fungsi transaksi/database yang sama dengan website dan mencatat aktivitas. Aplikasi tidak boleh menganggap aksi berhasil sebelum server mengembalikan respons sukses.
+
 ## Peran
 
 - `OWNER`
