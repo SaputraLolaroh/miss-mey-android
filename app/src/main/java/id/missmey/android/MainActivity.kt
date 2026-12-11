@@ -50,6 +50,8 @@ import id.missmey.android.auth.AuthResult
 import id.missmey.android.auth.AuthStore
 import id.missmey.android.auth.LoginScreen
 import id.missmey.android.auth.StaffProfile
+import id.missmey.android.dashboard.DashboardApi
+import id.missmey.android.dashboard.DashboardSummary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -71,6 +73,7 @@ private fun MissMeyRoot() {
     val scope = rememberCoroutineScope()
     val store = remember { AuthStore(context) }
     var staff by remember { mutableStateOf<StaffProfile?>(null) }
+    var accessToken by remember { mutableStateOf<String?>(null) }
     var checkingSession by remember { mutableStateOf(true) }
     var loginLoading by remember { mutableStateOf(false) }
     var loginMessage by remember { mutableStateOf<String?>(null) }
@@ -78,6 +81,7 @@ private fun MissMeyRoot() {
     LaunchedEffect(Unit) {
         val token = store.readToken()
         if (token != null) {
+            accessToken = token
             staff = withContext(Dispatchers.IO) { runCatching { AuthApi.currentStaff(token) }.getOrNull() }
             if (staff == null) store.clear()
         }
@@ -106,6 +110,7 @@ private fun MissMeyRoot() {
                     when (result) {
                         is AuthResult.Success -> {
                             store.saveToken(result.token)
+                            accessToken = result.token
                             staff = result.staff
                         }
                         is AuthResult.Failure -> loginMessage = result.message
@@ -122,11 +127,13 @@ private fun MissMeyRoot() {
         )
         else -> MissMeyApp(
             staff = staff!!,
+            sessionToken = accessToken ?: "",
             onLogout = {
                 scope.launch {
                     val token = store.readToken()
                     if (token != null) withContext(Dispatchers.IO) { AuthApi.logout(token) }
                     store.clear()
+                    accessToken = null
                     staff = null
                     loginMessage = null
                 }
@@ -144,13 +151,28 @@ private enum class AppSection(val label: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MissMeyApp(staff: StaffProfile, onLogout: () -> Unit) {
+private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf(AppSection.DASHBOARD) }
     var printerStatus by remember { mutableStateOf("Printer belum dihubungkan") }
     var pairedPrinters by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
     var hasBluetoothPermission by remember { mutableStateOf(hasBluetoothConnectPermission(context)) }
+    var dashboard by remember { mutableStateOf<DashboardSummary?>(null) }
+    var dashboardLoading by remember { mutableStateOf(false) }
+    var dashboardError by remember { mutableStateOf<String?>(null) }
+
+    fun refreshDashboard() {
+        scope.launch {
+            dashboardLoading = true
+            dashboardError = null
+            val result = withContext(Dispatchers.IO) { runCatching { DashboardApi.load(sessionToken) } }
+            result.onSuccess { dashboard = it }.onFailure { dashboardError = it.message ?: "Ringkasan belum dapat dimuat." }
+            dashboardLoading = false
+        }
+    }
+
+    LaunchedEffect(sessionToken) { refreshDashboard() }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -230,6 +252,78 @@ private fun MissMeyApp(staff: StaffProfile, onLogout: () -> Unit) {
                 }
             }
 
+            if (selected == AppSection.DASHBOARD) {
+                item {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Ringkasan hari ini", style = MaterialTheme.typography.titleMedium)
+                                    Text(dashboard?.businessDate ?: "Memuat tanggal usaha…", style = MaterialTheme.typography.bodySmall)
+                                }
+                                Button(onClick = { refreshDashboard() }, enabled = !dashboardLoading) {
+                                    Text(if (dashboardLoading) "Memuat…" else "Perbarui")
+                                }
+                            }
+                            if (dashboardError != null) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(dashboardError!!, color = MaterialTheme.colorScheme.error)
+                            }
+                            if (dashboard == null && dashboardLoading) {
+                                Spacer(Modifier.height(12.dp))
+                                androidx.compose.material3.CircularProgressIndicator()
+                            }
+                        }
+                    }
+                }
+                dashboard?.let { data ->
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            DashboardMetric("Pesanan baru", data.pendingOrders.toString(), Modifier.weight(1f))
+                            DashboardMetric("Dikonfirmasi", data.confirmedOrders.toString(), Modifier.weight(1f))
+                        }
+                    }
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            DashboardMetric("Siap diambil", data.readyOrders.toString(), Modifier.weight(1f))
+                            DashboardMetric("Produksi aktif", data.activeProduction.toString(), Modifier.weight(1f))
+                        }
+                    }
+                    if (data.transactions != null && data.revenue != null) {
+                        item { DashboardMetric("Transaksi hari ini", data.transactions.toString(), Modifier.fillMaxWidth()) }
+                        item { DashboardMetric("Omzet tercatat", DashboardApi.formatRupiah(data.revenue), Modifier.fillMaxWidth()) }
+                    }
+                    item { Text("Stok menu hari ini", style = MaterialTheme.typography.titleMedium) }
+                    if (data.menuItems.isEmpty()) {
+                        item { Text("Menu hari ini belum dipublikasikan.") }
+                    } else {
+                        items(data.menuItems) { stock ->
+                            Card(Modifier.fillMaxWidth()) {
+                                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(stock.name, style = MaterialTheme.typography.titleSmall)
+                                    Text("${stock.available} tersedia / ${stock.planned} rencana")
+                                }
+                            }
+                        }
+                    }
+                    item { Text("Produksi per kloter", style = MaterialTheme.typography.titleMedium) }
+                    if (data.kloters.isEmpty()) {
+                        item { Text("Data kloter belum tersedia.") }
+                    } else {
+                        items(data.kloters) { kloter ->
+                            Card(Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(14.dp)) {
+                                    Text("${kloter.groupName} • Kloter ${kloter.number}", style = MaterialTheme.typography.titleSmall)
+                                    Text("Target ${kloter.target} • Diproduksi ${kloter.produced} • Tersedia ${kloter.available}")
+                                    Text("Dipesan ${kloter.reserved} • Terjual ${kloter.sold}" + if (kloter.final) " • Kloter terakhir" else "")
+                                    Text("Status: ${kloter.status}", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (selected == AppSection.MORE) {
                 item {
                     Text("Printer Bluetooth", style = MaterialTheme.typography.titleMedium)
@@ -285,7 +379,7 @@ private fun MissMeyApp(staff: StaffProfile, onLogout: () -> Unit) {
                 item {
                     Text(
                         when (selected) {
-                            AppSection.DASHBOARD -> "Ringkasan usaha akan menampilkan penjualan, pesanan, produksi, dan stok setelah API website terintegrasi."
+                            AppSection.DASHBOARD -> ""
                             AppSection.ORDERS -> "Daftar pesanan, antrean, pembayaran, dan status pengambilan akan terhubung ke backend website."
                             AppSection.POS -> "Kasir, transaksi, pembayaran, sesi kas, dan cetak struk akan dibangun pada modul POS."
                             AppSection.MORE -> ""
@@ -327,4 +421,16 @@ private fun loadPairedPrinters(context: Context): List<Pair<String, String>> {
     return adapter.bondedDevices
         .map { device -> (device.name ?: "Perangkat Bluetooth") to device.address }
         .sortedBy { it.first.lowercase() }
+}
+
+
+@Composable
+private fun DashboardMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier) {
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Text(label, style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(4.dp))
+            Text(value, style = MaterialTheme.typography.titleLarge)
+        }
+    }
 }
