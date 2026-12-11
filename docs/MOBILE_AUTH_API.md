@@ -45,6 +45,14 @@ Header: `Authorization: Bearer <accessToken>`
 
 Mengembalikan ringkasan tanggal usaha WITA, pesanan hari ini, status produksi, stok menu, dan data dua kloter. Data omzet dan jumlah transaksi hanya dikirim untuk peran `OWNER` dan `OPERATIONS`; peran `BAKER` tidak menerima data keuangan. Endpoint tetap memvalidasi sesi dan peran di server.
 
+## Daftar pesanan aktif
+
+`GET /orders`
+
+Header: `Authorization: Bearer <accessToken>`
+
+Mengembalikan maksimal 150 pesanan aktif untuk tanggal usaha WITA saat ini, beserta nomor antrean, nama dan kontak pelanggan, waktu masuk/pengambilan, rincian produk, jumlah terkonfirmasi, dan total permintaan. Akses dibatasi untuk `OWNER` dan `OPERATIONS`; akun `BAKER` menggunakan tampilan produksi dan tidak memperoleh daftar kontak pelanggan dari endpoint ini.
+
 ## Peran
 
 - `OWNER`
