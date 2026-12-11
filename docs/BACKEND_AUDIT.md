@@ -48,3 +48,16 @@ Audit ini membaca struktur repository, helper autentikasi, beberapa route handle
 - Rancang migrasi sesi mobile dan endpoint login/logout/me.
 - Tambahkan kontrak API baca dashboard, pesanan, dan riwayat penjualan.
 - Uji regresi website sebelum memperluas modul.
+
+## Pemetaan menu berdasarkan layout admin saat ini
+
+Pemetaan berikut berasal dari navigasi `app/admin/layout.tsx`; izin final tetap harus diverifikasi pada setiap endpoint, bukan hanya dengan menyembunyikan menu.
+
+| Peran | Menu yang ditampilkan website |
+|---|---|
+| OWNER | Ringkasan, Operasional, Kasir POS, Integrasi POS, Produksi, Resep & HPP, Menu Harian, Pemasaran, Pesanan, Riwayat Penjualan, Persediaan, Keuangan, Laporan, Akun Staf |
+| OPERATIONS | Operasional, Kasir POS, Integrasi POS, Menu Harian, Pemasaran, Pesanan, Persediaan |
+| BAKER | Produksi, Resep & HPP |
+| DEVELOPER | Pemeliharaan Teknis |
+
+Catatan: route API memiliki pemeriksaan peran masing-masing. Sebelum mengaktifkan modul di Android, audit seluruh handler dan samakan matriks menu dengan izin server. Jangan menganggap menu yang tidak ditampilkan sebagai pengganti otorisasi endpoint.
