@@ -64,7 +64,7 @@ fun MarketingScreen(token:String) {
                     Row(verticalAlignment=Alignment.CenterVertically){RadioButton(source==v,onClick={source=v});Text(label)}
                 }
                 OutlinedTextField(campaign,{campaign=it},label={Text("Nama kampanye / posting")},modifier=Modifier.fillMaxWidth())
-                Button(onClick={create},enabled=!busy,modifier=Modifier.fillMaxWidth()){Text(if(busy)"Membuat…" else "Buat tautan")}
+                Button(onClick={ create() },enabled=!busy,modifier=Modifier.fillMaxWidth()){Text(if(busy)"Membuat…" else "Buat tautan")}
                 if(latestUrl.isNotBlank()){
                     Text(latestUrl,style=MaterialTheme.typography.bodySmall)
                     TextButton(onClick={clipboard.setText(AnnotatedString(latestUrl))}){Text("Salin tautan terbaru")}
