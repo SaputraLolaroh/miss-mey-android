@@ -206,6 +206,44 @@ fun PosScreen(token: String, pairedPrinters: List<Pair<String, String>> = emptyL
             }
         }
 
+        if (receipt != null) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Struk penjualan terakhir", style = MaterialTheme.typography.titleMedium)
+                    Text(receipt!!.saleNumber + " • " + PosApi.formatRupiah(receipt!!.total))
+                    if (!hasBluetoothPermission) {
+                        Button(onClick = onRequestBluetoothPermission, modifier = Modifier.fillMaxWidth()) { Text("Izinkan Bluetooth") }
+                    } else if (pairedPrinters.isEmpty()) {
+                        Text("Pasangkan printer AT-5805 melalui Pengaturan Bluetooth Android terlebih dahulu.")
+                    } else {
+                        pairedPrinters.forEach { device ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = selectedPrinter == device.second, onClick = { selectedPrinter = device.second })
+                                Text(device.first)
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                val currentReceipt = receipt!!
+                                scope.launch {
+                                    printBusy = true
+                                    printMessage = null
+                                    val result = withContext(Dispatchers.IO) {
+                                        runCatching { BluetoothPrinter.printReceipt(context, selectedPrinter, currentReceipt.saleNumber, currentReceipt.items, currentReceipt.total, currentReceipt.paymentMethod) }
+                                    }
+                                    printMessage = result.fold({ "Perintah cetak struk berhasil dikirim." }, { "Cetak gagal: " + (it.message ?: "koneksi printer") })
+                                    printBusy = false
+                                }
+                            },
+                            enabled = !printBusy && selectedPrinter.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (printBusy) "Mencetak…" else "Cetak struk 58 mm") }
+                    }
+                    if (printMessage != null) Text(printMessage!!, style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { receipt = null; printMessage = null }) { Text("Tutup struk") }
+                }
+            }
+        }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Ringkasan transaksi", style = MaterialTheme.typography.titleMedium)
