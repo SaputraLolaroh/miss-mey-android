@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import id.missmey.android.printer.BluetoothPrinter
+import id.missmey.android.auth.MissMeyRoot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,7 +70,7 @@ private enum class AppSection(val label: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun MissMeyWorkspace(staffName: String, onLogout: () -> Unit) {
+internal fun MissMeyWorkspace(staffName: String, staffRole: String, token: String, onLogout: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf(AppSection.DASHBOARD) }
