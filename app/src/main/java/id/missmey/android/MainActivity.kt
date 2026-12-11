@@ -255,7 +255,15 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
         },
         bottomBar = {
             NavigationBar {
-                AppSection.entries.filter { !(staff.role == "BAKER" && (it == AppSection.ORDERS || it == AppSection.POS)) }.forEach { section ->
+                AppSection.entries.filter { section ->
+                    when (section) {
+                        AppSection.ORDERS, AppSection.POS -> staff.role in listOf("OWNER", "OPERATIONS")
+                        AppSection.PRODUCTION -> staff.role in listOf("OWNER", "BAKER", "OPERATIONS")
+                        AppSection.INVENTORY -> staff.role in listOf("OWNER", "OPERATIONS", "BAKER")
+                        AppSection.RECIPES -> staff.role in listOf("OWNER", "BAKER")
+                        else -> true
+                    }
+                }.forEach { section ->
                     val icon = when (section) {
                         AppSection.DASHBOARD -> Icons.Default.Dashboard
                         AppSection.ORDERS -> Icons.Default.ReceiptLong
