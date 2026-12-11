@@ -438,21 +438,28 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                     Card(Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
-                                Text("Pesanan aktif", style = MaterialTheme.typography.titleMedium)
-                                Text("${orders.size} pesanan dalam daftar", style = MaterialTheme.typography.bodySmall)
+                                Text(if (showOrderHistory) "Riwayat pesanan" else "Pesanan aktif", style = MaterialTheme.typography.titleMedium)
+                                Text(if (showOrderHistory) "${orderHistory.size} pesanan selesai / ditolak" else "${orders.size} pesanan dalam daftar", style = MaterialTheme.typography.bodySmall)
                             }
-                            Button(onClick = { refreshOrders() }, enabled = !ordersLoading) {
-                                Text(if (ordersLoading) "Memuat…" else "Perbarui")
+                            Column {
+                                Button(onClick = { if (showOrderHistory) refreshOrderHistory() else refreshOrders() }, enabled = if (showOrderHistory) !orderHistoryLoading else !ordersLoading) {
+                                    Text(if (showOrderHistory && orderHistoryLoading || !showOrderHistory && ordersLoading) "Memuat…" else "Perbarui")
+                                }
+                                TextButton(onClick = { showOrderHistory = !showOrderHistory; if (showOrderHistory) refreshOrderHistory() else refreshOrders() }) {
+                                    Text(if (showOrderHistory) "Lihat pesanan aktif" else "Lihat riwayat")
+                                }
                             }
                         }
                     }
                 }
-                if (ordersError != null) item { Text(ordersError!!, color = MaterialTheme.colorScheme.error) }
+                if (showOrderHistory && orderHistoryError != null) item { Text(orderHistoryError!!, color = MaterialTheme.colorScheme.error) }
+                if (!showOrderHistory && ordersError != null) item { Text(ordersError!!, color = MaterialTheme.colorScheme.error) }
                 if (orderActionMessage != null) item { Text(orderActionMessage!!, color = MaterialTheme.colorScheme.primary) }
-                if (orders.isEmpty() && !ordersLoading && ordersError == null) {
-                    item { Text("Belum ada pesanan aktif untuk tanggal usaha ini.") }
+                val visibleOrders = if (showOrderHistory) orderHistory else orders
+                if (visibleOrders.isEmpty() && !(if (showOrderHistory) orderHistoryLoading else ordersLoading) && (if (showOrderHistory) orderHistoryError else ordersError) == null) {
+                    item { Text(if (showOrderHistory) "Belum ada riwayat pesanan dalam 30 hari terakhir." else "Belum ada pesanan aktif untuk tanggal usaha ini.") }
                 }
-                items(orders, key = { it.id }) { order ->
+                items(visibleOrders, key = { it.id }) { order ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
