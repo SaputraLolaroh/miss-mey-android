@@ -163,6 +163,9 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
     var dashboard by remember { mutableStateOf<DashboardSummary?>(null) }
     var dashboardLoading by remember { mutableStateOf(false) }
     var dashboardError by remember { mutableStateOf<String?>(null) }
+    var orders by remember { mutableStateOf<List<OrderCard>>(emptyList()) }
+    var ordersLoading by remember { mutableStateOf(false) }
+    var ordersError by remember { mutableStateOf<String?>(null) }
 
     fun refreshDashboard() {
         scope.launch {
@@ -174,7 +177,21 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
         }
     }
 
-    LaunchedEffect(sessionToken) { refreshDashboard() }
+    fun refreshOrders() {
+        if (staff.role == "BAKER") return
+        scope.launch {
+            ordersLoading = true
+            ordersError = null
+            val result = withContext(Dispatchers.IO) { runCatching { OrdersApi.load(sessionToken) } }
+            result.onSuccess { orders = it }.onFailure { ordersError = it.message ?: "Daftar pesanan belum dapat dimuat." }
+            ordersLoading = false
+        }
+    }
+
+    LaunchedEffect(sessionToken, staff.role) {
+        refreshDashboard()
+        refreshOrders()
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -201,7 +218,7 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
         },
         bottomBar = {
             NavigationBar {
-                AppSection.entries.forEach { section ->
+                AppSection.entries.filter { !(staff.role == "BAKER" && (it == AppSection.ORDERS || it == AppSection.POS)) }.forEach { section ->
                     val icon = when (section) {
                         AppSection.DASHBOARD -> Icons.Default.Dashboard
                         AppSection.ORDERS -> Icons.Default.ReceiptLong
@@ -326,6 +343,43 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                 }
             }
 
+            if (selected == AppSection.ORDERS) {
+                item {
+                    Card(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Pesanan aktif", style = MaterialTheme.typography.titleMedium)
+                                Text("${orders.size} pesanan dalam daftar", style = MaterialTheme.typography.bodySmall)
+                            }
+                            Button(onClick = { refreshOrders() }, enabled = !ordersLoading) {
+                                Text(if (ordersLoading) "Memuat…" else "Perbarui")
+                            }
+                        }
+                    }
+                }
+                if (ordersError != null) item { Text(ordersError!!, color = MaterialTheme.colorScheme.error) }
+                if (orders.isEmpty() && !ordersLoading && ordersError == null) {
+                    item { Text("Belum ada pesanan aktif untuk tanggal usaha ini.") }
+                }
+                items(orders, key = { it.id }) { order ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(order.orderNumber, style = MaterialTheme.typography.titleMedium)
+                                Text(order.status.toOrderLabel(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                            }
+                            Text(order.customerName, style = MaterialTheme.typography.titleSmall)
+                            if (order.customerPhone.isNotBlank()) Text(order.customerPhone, style = MaterialTheme.typography.bodySmall)
+                            Text("Masuk ${order.submittedTime} • Ambil ${order.pickupTime}", style = MaterialTheme.typography.bodySmall)
+                            order.items.forEach { line ->
+                                Text("• ${line.name} × ${line.quantity} (dikonfirmasi ${line.confirmedQuantity})", style = MaterialTheme.typography.bodyMedium)
+                            }
+                            Text("Total permintaan: ${OrdersApi.formatRupiah(order.requestedTotal)}", style = MaterialTheme.typography.titleSmall)
+                        }
+                    }
+                }
+            }
+
             if (selected == AppSection.MORE) {
                 item {
                     Text("Printer Bluetooth", style = MaterialTheme.typography.titleMedium)
@@ -435,4 +489,14 @@ private fun DashboardMetric(label: String, value: String, modifier: Modifier = M
             Text(value, style = MaterialTheme.typography.titleLarge)
         }
     }
+}
+
+
+private fun String.toOrderLabel(): String = when (this) {
+    "SUBMITTED", "QUEUED" -> "Menunggu diproses"
+    "REVIEWING" -> "Sedang diperiksa"
+    "CONFIRMED" -> "Dikonfirmasi"
+    "PARTIALLY_CONFIRMED" -> "Dikonfirmasi sebagian"
+    "READY" -> "Siap diambil"
+    else -> this
 }
