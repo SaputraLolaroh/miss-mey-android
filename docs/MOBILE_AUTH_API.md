@@ -74,6 +74,15 @@ Semua perubahan memakai fungsi transaksi/database yang sama dengan website dan m
 
 Semua endpoint kasir dan kas hanya tersedia untuk OWNER dan OPERATIONS. Server tetap memvalidasi stok, HPP, pembayaran, dan status sesi kas.
 
+## Produksi dan persediaan
+
+- `GET /production?date=YYYY-MM-DD`: menu terbit, batch, bahan, resep terbit, kloter 1–2, dan status operasional. Tanpa tanggal, server menggunakan tanggal usaha Asia/Makassar.
+- `POST /production`: tindakan `CREATE_BATCH`, `CREATE_KLOTER`, `UPDATE_KLOTER`, `OPERATIONS`, `START_BATCH`, dan `COMPLETE_BATCH`.
+- `GET /inventory`: stok bahan, batas minimum, riwayat pergerakan stok. Rincian biaya hanya untuk OWNER.
+- `POST /inventory`: `CREATE_INGREDIENT`, `PURCHASE`, dan `ADJUST`. Perubahan stok hanya OWNER/OPERATIONS.
+
+Penyelesaian batch wajib mengirim hasil aktual, produk gagal, dan pemakaian aktual setiap bahan. Server menghitung stok dan HPP; Android tidak menghitung atau mengubah saldo stok sendiri.
+
 ## Peran
 
 - `OWNER`
