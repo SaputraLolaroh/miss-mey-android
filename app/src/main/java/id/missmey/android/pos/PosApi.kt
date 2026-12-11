@@ -79,7 +79,7 @@ object PosApi {
         val sale = json.optJSONObject("sale")
         return SaleReceipt(
             saleNumber = sale?.optString("sale_number") ?: "Penjualan tercatat",
-            total = sale?.optString("total")?.toDoubleOrNull()?.toLong() ?: 0L,
+            total = (sale?.optString("sale_total") ?: sale?.optString("total"))?.toDoubleOrNull()?.toLong() ?: 0L,
             message = json.optString("message", "Penjualan berhasil dicatat.")
         )
     }
