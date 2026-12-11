@@ -15,6 +15,8 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import id.missmey.android.printer.BluetoothPrinter
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -23,7 +25,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun PosScreen(token: String) {
+private data class PosReceiptState(
+    val saleNumber: String,
+    val total: Long,
+    val items: List<BluetoothPrinter.ReceiptItem>,
+    val paymentMethod: String
+)
+
+@Composable
+fun PosScreen(token: String, pairedPrinters: List<Pair<String, String>> = emptyList(), hasBluetoothPermission: Boolean = true, onRequestBluetoothPermission: () -> Unit = {}) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var data by remember { mutableStateOf<PosData?>(null) }
     var loading by remember { mutableStateOf(false) }
@@ -40,6 +51,10 @@ fun PosScreen(token: String) {
     var movementAmount by remember { mutableStateOf("") }
     var movementReason by remember { mutableStateOf("") }
     var cashBusy by remember { mutableStateOf(false) }
+    var selectedPrinter by remember { mutableStateOf("") }
+    var receipt by remember { mutableStateOf<PosReceiptState?>(null) }
+    var printBusy by remember { mutableStateOf(false) }
+    var printMessage by remember { mutableStateOf<String?>(null) }
 
     fun refresh() {
         scope.launch {
