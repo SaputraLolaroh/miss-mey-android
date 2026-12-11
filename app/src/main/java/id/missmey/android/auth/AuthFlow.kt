@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -38,8 +39,9 @@ fun MissMeyRoot() {
     var staffName by remember { mutableStateOf("") }
     var checking by remember { mutableStateOf(token != null) }
     var sessionError by remember { mutableStateOf<String?>(null) }
+    var retryVersion by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(token) {
+    LaunchedEffect(token, retryVersion) {
         if (token == null) {
             checking = false
             sessionError = null
@@ -69,7 +71,7 @@ fun MissMeyRoot() {
         token != null && sessionError != null -> AuthMessage(
             message = sessionError!!,
             actionLabel = "Coba lagi",
-            onAction = { scope.launch { checking = true; sessionError = null; val current = token; token = null; token = current } },
+            onAction = { checking = true; sessionError = null; retryVersion++ },
             secondaryLabel = "Keluar",
             onSecondary = { SessionStore.clear(context); token = null }
         )
