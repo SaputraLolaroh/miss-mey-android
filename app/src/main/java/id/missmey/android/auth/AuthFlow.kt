@@ -37,6 +37,7 @@ fun MissMeyRoot() {
     val scope = rememberCoroutineScope()
     var token by remember { mutableStateOf(SessionStore.read(context)) }
     var staffName by remember { mutableStateOf("") }
+    var staffRole by remember { mutableStateOf("") }
     var checking by remember { mutableStateOf(token != null) }
     var sessionError by remember { mutableStateOf<String?>(null) }
     var retryVersion by remember { mutableIntStateOf(0) }
@@ -50,6 +51,7 @@ fun MissMeyRoot() {
             try {
                 val result = withContext(Dispatchers.IO) { MobileApi.me(token!!) }
                 staffName = result.getJSONObject("staff").optString("displayName")
+                staffRole = result.getJSONObject("staff").optString("role")
                 sessionError = null
             } catch (error: MobileApiException) {
                 if (error.statusCode == 401) {
@@ -75,13 +77,14 @@ fun MissMeyRoot() {
             secondaryLabel = "Keluar",
             onSecondary = { SessionStore.clear(context); token = null }
         )
-        token != null -> MissMeyWorkspace(staffName = staffName, onLogout = {
+        token != null -> MissMeyWorkspace(staffName = staffName, staffRole = staffRole, token = token!!, onLogout = {
             val current = token
             scope.launch {
                 if (current != null) withContext(Dispatchers.IO) { runCatching { MobileApi.logout(current) } }
                 SessionStore.clear(context)
                 token = null
                 staffName = ""
+                staffRole = ""
             }
         })
         else -> LoginScreen(onLogin = { username, password, onResult ->
@@ -94,6 +97,7 @@ fun MissMeyRoot() {
                     val newToken = result.getString("token")
                     SessionStore.save(context, newToken)
                     staffName = result.getJSONObject("staff").optString("displayName")
+                    staffRole = result.getJSONObject("staff").optString("role")
                     token = newToken
                     onResult(null, false)
                 } catch (error: Exception) {
