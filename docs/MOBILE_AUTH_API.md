@@ -89,6 +89,17 @@ Penyelesaian batch wajib mengirim hasil aktual, produk gagal, dan pemakaian aktu
 - `POST /recipes`: menyimpan versi resep sebagai draf atau menerbitkan versi untuk OWNER. BAKER hanya dapat membuat draf.
 - Estimasi biaya resep tidak menggantikan HPP aktual batch; HPP aktual dihitung backend dari pemakaian bahan saat batch diselesaikan.
 
+## Keuangan, pemasaran, dan notifikasi
+
+- `GET /finance`: laporan bulanan, penjualan, HPP, laba, pengeluaran, pembayaran, modal, dan rekonsiliasi kas. Hanya OWNER.
+- `POST /finance`: `EXPENSE` untuk pengeluaran dan `CAPITAL` untuk modal masuk/penarikan. Hanya OWNER.
+- `GET /marketing`: daftar tautan promosi aktif.
+- `POST /marketing`: membuat tautan promosi dengan sumber Facebook, Instagram, TikTok, WhatsApp, langsung, atau lainnya.
+- `GET /notifications`: kotak masuk notifikasi staf dan jumlah belum dibaca.
+- `POST /notifications`: menandai maksimal 50 notifikasi sebagai sudah dibaca.
+
+Aplikasi saat ini menampilkan kotak masuk notifikasi; integrasi push native Android masih memerlukan konfigurasi dan pengujian perangkat.
+
 ## Peran
 
 - `OWNER`
