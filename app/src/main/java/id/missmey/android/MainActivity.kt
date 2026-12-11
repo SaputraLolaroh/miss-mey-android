@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.ReceiptLong
@@ -66,6 +67,7 @@ import id.missmey.android.pos.PosScreen
 import id.missmey.android.production.ProductionScreen
 import id.missmey.android.inventory.InventoryScreen
 import id.missmey.android.recipes.RecipeScreen
+import id.missmey.android.finance.FinanceScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -163,6 +165,7 @@ private enum class AppSection(val label: String) {
     PRODUCTION("Produksi"),
     INVENTORY("Stok"),
     RECIPES("Resep"),
+    FINANCE("Keuangan"),
     MORE("Lainnya")
 }
 
@@ -261,6 +264,7 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                         AppSection.PRODUCTION -> staff.role in listOf("OWNER", "BAKER", "OPERATIONS")
                         AppSection.INVENTORY -> staff.role in listOf("OWNER", "OPERATIONS", "BAKER")
                         AppSection.RECIPES -> staff.role in listOf("OWNER", "BAKER")
+                        AppSection.FINANCE -> staff.role == "OWNER"
                         else -> true
                     }
                 }.forEach { section ->
@@ -271,6 +275,7 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                         AppSection.PRODUCTION -> Icons.Default.Build
                         AppSection.INVENTORY -> Icons.Default.Inventory
                         AppSection.RECIPES -> Icons.Default.MenuBook
+                        AppSection.FINANCE -> Icons.Default.AttachMoney
                         AppSection.MORE -> Icons.Default.Bluetooth
                     }
                     NavigationBarItem(
@@ -522,6 +527,8 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                 item { InventoryScreen(sessionToken) }
             } else if (selected == AppSection.RECIPES) {
                 item { RecipeScreen(sessionToken) }
+            } else if (selected == AppSection.FINANCE) {
+                item { FinanceScreen(sessionToken) }
             }
         }
     }
@@ -650,6 +657,7 @@ private fun sectionTitle(section: AppSection): String = when (section) {
     AppSection.PRODUCTION -> "Produksi"
     AppSection.INVENTORY -> "Persediaan bahan"
     AppSection.RECIPES -> "Resep dan HPP"
+    AppSection.FINANCE -> "Keuangan usaha"
     AppSection.MORE -> "Pengaturan dan Printer"
 }
 
