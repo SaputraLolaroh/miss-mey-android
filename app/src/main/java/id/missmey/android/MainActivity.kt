@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.ReceiptLong
@@ -60,6 +61,7 @@ import id.missmey.android.dashboard.DashboardSummary
 import id.missmey.android.orders.OrderCard
 import id.missmey.android.orders.OrdersApi
 import id.missmey.android.pos.PosScreen
+import id.missmey.android.production.ProductionScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -154,6 +156,7 @@ private enum class AppSection(val label: String) {
     DASHBOARD("Ringkasan"),
     ORDERS("Pesanan"),
     POS("Kasir"),
+    PRODUCTION("Produksi"),
     MORE("Lainnya")
 }
 
@@ -251,6 +254,7 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                         AppSection.DASHBOARD -> Icons.Default.Dashboard
                         AppSection.ORDERS -> Icons.Default.ReceiptLong
                         AppSection.POS -> Icons.Default.PointOfSale
+                        AppSection.PRODUCTION -> Icons.Default.Build
                         AppSection.MORE -> Icons.Default.Bluetooth
                     }
                     NavigationBarItem(
@@ -496,6 +500,8 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                 }
             } else if (selected == AppSection.POS) {
                 item { PosScreen(sessionToken) }
+            } else if (selected == AppSection.PRODUCTION) {
+                item { ProductionScreen(sessionToken) }
             }
         }
     }
@@ -621,6 +627,7 @@ private fun sectionTitle(section: AppSection): String = when (section) {
     AppSection.DASHBOARD -> "Ringkasan"
     AppSection.ORDERS -> "Pesanan dan Antrean"
     AppSection.POS -> "Kasir POS"
+    AppSection.PRODUCTION -> "Produksi"
     AppSection.MORE -> "Pengaturan dan Printer"
 }
 
