@@ -194,6 +194,10 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
     var dashboardLoading by remember { mutableStateOf(false) }
     var dashboardError by remember { mutableStateOf<String?>(null) }
     var orders by remember { mutableStateOf<List<OrderCard>>(emptyList()) }
+    var orderHistory by remember { mutableStateOf<List<OrderCard>>(emptyList()) }
+    var showOrderHistory by remember { mutableStateOf(false) }
+    var orderHistoryLoading by remember { mutableStateOf(false) }
+    var orderHistoryError by remember { mutableStateOf<String?>(null) }
     var ordersLoading by remember { mutableStateOf(false) }
     var ordersError by remember { mutableStateOf<String?>(null) }
     var orderToConfirm by remember { mutableStateOf<OrderCard?>(null) }
@@ -226,6 +230,17 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
             val result = withContext(Dispatchers.IO) { runCatching { OrdersApi.load(sessionToken) } }
             result.onSuccess { orders = it }.onFailure { ordersError = it.message ?: "Daftar pesanan belum dapat dimuat." }
             ordersLoading = false
+        }
+    }
+
+    fun refreshOrderHistory() {
+        if (staff.role == "BAKER") return
+        scope.launch {
+            orderHistoryLoading = true
+            orderHistoryError = null
+            val result = withContext(Dispatchers.IO) { runCatching { OrdersApi.load(sessionToken, history = true) } }
+            result.onSuccess { orderHistory = it }.onFailure { orderHistoryError = it.message ?: "Riwayat pesanan belum dapat dimuat." }
+            orderHistoryLoading = false
         }
     }
 
