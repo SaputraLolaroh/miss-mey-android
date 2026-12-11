@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.ReceiptLong
@@ -70,6 +71,7 @@ import id.missmey.android.inventory.InventoryScreen
 import id.missmey.android.recipes.RecipeScreen
 import id.missmey.android.finance.FinanceScreen
 import id.missmey.android.marketing.MarketingScreen
+import id.missmey.android.notifications.NotificationsScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -169,6 +171,7 @@ private enum class AppSection(val label: String) {
     RECIPES("Resep"),
     FINANCE("Keuangan"),
     MARKETING("Pemasaran"),
+    NOTIFICATIONS("Notifikasi"),
     MORE("Lainnya")
 }
 
@@ -281,6 +284,7 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                         AppSection.RECIPES -> Icons.Default.MenuBook
                         AppSection.FINANCE -> Icons.Default.AttachMoney
                         AppSection.MARKETING -> Icons.Default.Share
+                        AppSection.NOTIFICATIONS -> Icons.Default.Notifications
                         AppSection.MORE -> Icons.Default.Bluetooth
                     }
                     NavigationBarItem(
@@ -536,6 +540,8 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                 item { FinanceScreen(sessionToken) }
             } else if (selected == AppSection.MARKETING) {
                 item { MarketingScreen(sessionToken) }
+            } else if (selected == AppSection.NOTIFICATIONS) {
+                item { NotificationsScreen(sessionToken) }
             }
         }
     }
@@ -666,6 +672,7 @@ private fun sectionTitle(section: AppSection): String = when (section) {
     AppSection.RECIPES -> "Resep dan HPP"
     AppSection.FINANCE -> "Keuangan usaha"
     AppSection.MARKETING -> "Pemasaran"
+    AppSection.NOTIFICATIONS -> "Notifikasi"
     AppSection.MORE -> "Pengaturan dan Printer"
 }
 
