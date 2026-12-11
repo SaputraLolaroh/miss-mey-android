@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.ReceiptLong
@@ -72,6 +73,7 @@ import id.missmey.android.recipes.RecipeScreen
 import id.missmey.android.finance.FinanceScreen
 import id.missmey.android.marketing.MarketingScreen
 import id.missmey.android.notifications.NotificationsScreen
+import id.missmey.android.menu.MenuScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -172,6 +174,7 @@ private enum class AppSection(val label: String) {
     FINANCE("Keuangan"),
     MARKETING("Pemasaran"),
     NOTIFICATIONS("Notifikasi"),
+    MENU("Menu"),
     MORE("Lainnya")
 }
 
@@ -272,6 +275,7 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                         AppSection.RECIPES -> staff.role in listOf("OWNER", "BAKER")
                         AppSection.FINANCE -> staff.role == "OWNER"
                         AppSection.MARKETING -> staff.role in listOf("OWNER", "OPERATIONS")
+                        AppSection.MENU -> staff.role in listOf("OWNER", "OPERATIONS")
                         else -> true
                     }
                 }.forEach { section ->
@@ -285,6 +289,7 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                         AppSection.FINANCE -> Icons.Default.AttachMoney
                         AppSection.MARKETING -> Icons.Default.Share
                         AppSection.NOTIFICATIONS -> Icons.Default.Notifications
+                        AppSection.MENU -> Icons.Default.Menu
                         AppSection.MORE -> Icons.Default.Bluetooth
                     }
                     NavigationBarItem(
@@ -555,6 +560,8 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                 item { MarketingScreen(sessionToken) }
             } else if (selected == AppSection.NOTIFICATIONS) {
                 item { NotificationsScreen(sessionToken) }
+            } else if (selected == AppSection.MENU) {
+                item { MenuScreen(sessionToken) }
             }
         }
     }
@@ -686,6 +693,7 @@ private fun sectionTitle(section: AppSection): String = when (section) {
     AppSection.FINANCE -> "Keuangan usaha"
     AppSection.MARKETING -> "Pemasaran"
     AppSection.NOTIFICATIONS -> "Notifikasi"
+    AppSection.MENU -> "Menu harian"
     AppSection.MORE -> "Pengaturan dan Printer"
 }
 
