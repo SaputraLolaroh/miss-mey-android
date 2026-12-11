@@ -529,7 +529,20 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                     )
                 }
             } else if (selected == AppSection.POS) {
-                item { PosScreen(sessionToken) }
+                item {
+                    PosScreen(
+                        token = sessionToken,
+                        pairedPrinters = pairedPrinters,
+                        hasBluetoothPermission = hasBluetoothPermission,
+                        onRequestBluetoothPermission = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasBluetoothPermission) {
+                                permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                            } else {
+                                pairedPrinters = loadPairedPrinters(context)
+                            }
+                        }
+                    )
+                }
             } else if (selected == AppSection.PRODUCTION) {
                 item { ProductionScreen(sessionToken) }
             } else if (selected == AppSection.INVENTORY) {
