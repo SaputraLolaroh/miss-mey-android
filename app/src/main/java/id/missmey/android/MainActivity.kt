@@ -245,6 +245,18 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
         refreshOrders()
     }
 
+    val moreSections = AppSection.entries.filter { section ->
+        when (section) {
+            AppSection.PRODUCTION -> staff.role in listOf("OWNER", "BAKER", "OPERATIONS")
+            AppSection.INVENTORY -> staff.role in listOf("OWNER", "OPERATIONS", "BAKER")
+            AppSection.RECIPES -> staff.role in listOf("OWNER", "BAKER")
+            AppSection.FINANCE -> staff.role == "OWNER"
+            AppSection.MARKETING, AppSection.MENU, AppSection.POS_INTEGRATIONS -> staff.role in listOf("OWNER", "OPERATIONS")
+            AppSection.NOTIFICATIONS -> true
+            else -> false
+        }
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -271,17 +283,8 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
         bottomBar = {
             NavigationBar {
                 AppSection.entries.filter { section ->
-                    when (section) {
-                        AppSection.ORDERS, AppSection.POS -> staff.role in listOf("OWNER", "OPERATIONS")
-                        AppSection.PRODUCTION -> staff.role in listOf("OWNER", "BAKER", "OPERATIONS")
-                        AppSection.INVENTORY -> staff.role in listOf("OWNER", "OPERATIONS", "BAKER")
-                        AppSection.RECIPES -> staff.role in listOf("OWNER", "BAKER")
-                        AppSection.FINANCE -> staff.role == "OWNER"
-                        AppSection.MARKETING -> staff.role in listOf("OWNER", "OPERATIONS")
-                        AppSection.MENU -> staff.role in listOf("OWNER", "OPERATIONS")
-                        AppSection.POS_INTEGRATIONS -> staff.role in listOf("OWNER", "OPERATIONS")
-                        else -> true
-                    }
+                    section in listOf(AppSection.DASHBOARD, AppSection.ORDERS, AppSection.POS, AppSection.MORE) &&
+                        (section !in listOf(AppSection.ORDERS, AppSection.POS) || staff.role in listOf("OWNER", "OPERATIONS"))
                 }.forEach { section ->
                     val icon = when (section) {
                         AppSection.DASHBOARD -> Icons.Default.Dashboard
@@ -298,7 +301,7 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                         AppSection.MORE -> Icons.Default.Bluetooth
                     }
                     NavigationBarItem(
-                        selected = selected == section,
+                        selected = selected == section || (section == AppSection.MORE && selected in moreSections),
                         onClick = { selected = section },
                         icon = { androidx.compose.material3.Icon(icon, contentDescription = null) },
                         label = { Text(section.label) }
@@ -488,6 +491,15 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
             }
 
             if (selected == AppSection.MORE) {
+                item { Text("Modul lainnya", style = MaterialTheme.typography.titleMedium) }
+                items(moreSections, key = { it.name }) { section ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text(section.label, style = MaterialTheme.typography.titleSmall)
+                            Button(onClick = { selected = section }) { Text("Buka") }
+                        }
+                    }
+                }
                 item {
                     Text("Printer Bluetooth", style = MaterialTheme.typography.titleMedium)
                     Text(printerStatus, style = MaterialTheme.typography.bodyMedium)
