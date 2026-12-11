@@ -102,13 +102,13 @@ fun PosIntegrationScreen(token:String) {
             error=null;message=null
             val result=withContext(Dispatchers.IO){runCatching{
                 val source=context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use{it.readText()}
-                    ?:error("File CSV tidak dapat dibuka.")
+                    ?:throw IllegalArgumentException("File CSV tidak dapat dibuka.")
                 val rows=parseCsvRows(source)
-                if(rows.size<2)error("File CSV belum berisi transaksi.")
+                if(rows.size<2)throw IllegalArgumentException("File CSV belum berisi transaksi.")
                 val headers=rows.first().map{it.trim().lowercase()}
                 val required=listOf("transaction_id","product_key","quantity","unit_price")
                 val missing=required.filter{it !in headers}
-                if(missing.isNotEmpty())error("Kolom wajib belum ada: "+missing.joinToString(", "))
+                if(missing.isNotEmpty())throw IllegalArgumentException("Kolom wajib belum ada: "+missing.joinToString(", "))
                 fun col(row:List<String>,name:String):String{val index=headers.indexOf(name);return if(index>=0)row.getOrNull(index).orEmpty().trim() else ""}
                 val grouped=linkedMapOf<String,MutableList<ExternalPosItem>>()
                 val meta=mutableMapOf<String,Triple<String?,String?,Pair<Long,String>>>()
@@ -119,7 +119,7 @@ fun PosIntegrationScreen(token:String) {
                     val key=col(row,"product_key")
                     val qty=col(row,"quantity").toIntOrNull()
                     val price=col(row,"unit_price").toLongOrNull()
-                    if(key.isBlank()||qty==null||qty<1||price==null||price<0)error("Ada baris CSV dengan produk, jumlah, atau harga tidak valid.")
+                    if(key.isBlank()||qty==null||qty<1||price==null||price<0)throw IllegalArgumentException("Ada baris CSV dengan produk, jumlah, atau harga tidak valid.")
                     grouped.getOrPut(id){mutableListOf()}.add(ExternalPosItem(key,qty,price))
                     if(!meta.containsKey(id)){
                         val rawDate=col(row,"occurred_at")
@@ -128,8 +128,8 @@ fun PosIntegrationScreen(token:String) {
                         meta[id]=Triple(validDate,paymentMethod(col(row,"payment_method")),amount to col(row,"payment_reference"))
                     }
                 }
-                if(grouped.isEmpty())error("Tidak ada transaksi yang dapat dibaca.")
-                if(grouped.size>500)error("Maksimal 500 transaksi per impor.")
+                if(grouped.isEmpty())throw IllegalArgumentException("Tidak ada transaksi yang dapat dibaca.")
+                if(grouped.size>500)throw IllegalArgumentException("Maksimal 500 transaksi per impor.")
                 grouped.map{(id,items)->
                     val m=meta[id]!!
                     ExternalPosTransaction(id,m.first,m.second,m.third.first,m.third.second,items)
