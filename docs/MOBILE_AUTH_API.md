@@ -64,6 +64,16 @@ Semua aksi berikut membutuhkan bearer token dan hanya tersedia untuk `OWNER` ser
 
 Semua perubahan memakai fungsi transaksi/database yang sama dengan website dan mencatat aktivitas. Aplikasi tidak boleh menganggap aksi berhasil sebelum server mengembalikan respons sukses.
 
+## POS dan sesi kas
+
+- `GET /pos`: menu hari ini yang tersedia, harga, stok, dan status sesi kas.
+- `POST /pos`: membuat penjualan langsung memakai fungsi penjualan website.
+- `GET /cash/session`: membaca sesi kas yang sedang terbuka.
+- `POST /cash/session`: `{"action":"OPEN","openingBalance":0}` untuk membuka sesi atau `{"action":"CLOSE","actualCash":0}` untuk menutup dan merekonsiliasi.
+- `POST /cash/movement`: mencatat kas masuk atau keluar beserta alasan.
+
+Semua endpoint kasir dan kas hanya tersedia untuk OWNER dan OPERATIONS. Server tetap memvalidasi stok, HPP, pembayaran, dan status sesi kas.
+
 ## Peran
 
 - `OWNER`
