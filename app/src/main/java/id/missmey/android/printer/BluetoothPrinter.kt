@@ -42,6 +42,7 @@ object BluetoothPrinter {
         saleNumber: String,
         items: List<ReceiptItem>,
         total: Long,
+        paidAmount: Long,
         paymentMethod: String
     ) {
         val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
@@ -87,7 +88,9 @@ object BluetoothPrinter {
                 val totalValue = money(total)
                 line(totalLabel + " ".repeat((width - totalLabel.length - totalValue.length).coerceAtLeast(1)) + totalValue)
                 output.write(byteArrayOf(0x1B, 0x45, 0x00))
-                line("Pembayaran: $paymentMethod")
+                line("Metode: $paymentMethod")
+                line("Dibayar: " + money(paidAmount))
+                line("Sisa: " + money((total - paidAmount).coerceAtLeast(0)))
                 separator()
                 output.write(byteArrayOf(0x1B, 0x61, 0x01))
                 line("Terima kasih")
