@@ -37,8 +37,9 @@ data class OrderCard(
 object OrdersApi {
     private const val API_URL = "https://miss-mey-bms-saputra-lolaroh.vercel.app/api/mobile/v1/orders"
 
-    fun load(token: String): List<OrderCard> {
-        val json = request(API_URL, "GET", token)
+    fun load(token: String, history: Boolean = false): List<OrderCard> {
+        val url = if (history) "$API_URL?history=true" else API_URL
+        val json = request(url, "GET", token)
         val array = json.getJSONArray("orders")
         return (0 until array.length()).map { index ->
             val item = array.getJSONObject(index)
