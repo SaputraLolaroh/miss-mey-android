@@ -1,0 +1,177 @@
+package id.missmey.android.pos
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@Composable
+fun PosScreen(token: String) {
+    val scope = rememberCoroutineScope()
+    var data by remember { mutableStateOf<PosData?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var cart by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var paymentMethod by remember { mutableStateOf<String?>( "CASH") }
+    var paymentAmount by remember { mutableStateOf("") }
+    var paymentReference by remember { mutableStateOf("") }
+    var submitting by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    fun refresh() {
+        scope.launch {
+            loading = true
+            error = null
+            val result = withContext(Dispatchers.IO) { runCatching { PosApi.load(token) } }
+            result.onSuccess { data = it }.onFailure { error = it.message ?: "Menu kasir belum dapat dimuat." }
+            loading = false
+        }
+    }
+
+    val total = data?.menu?.sumOf { it.price * (cart[it.id] ?: 0) } ?: 0L
+
+    fun checkout() {
+        if (total <= 0L) {
+            message = "Pilih produk terlebih dahulu."
+            return
+        }
+        if (paymentMethod == "CASH" && data?.cashSession == null) {
+            message = "Buka sesi kas sebelum menerima pembayaran tunai."
+            return
+        }
+        scope.launch {
+            submitting = true
+            message = null
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    PosApi.createSale(
+                        token,
+                        cart,
+                        paymentMethod,
+                        if (paymentMethod == null) 0L else (paymentAmount.toLongOrNull() ?: total),
+                        paymentReference
+                    )
+                }
+            }
+            result.onSuccess {
+                message = "Penjualan ${it.saleNumber} berhasil dicatat • ${PosApi.formatRupiah(it.total)}"
+                cart = emptyMap()
+                paymentAmount = ""
+                refresh()
+            }.onFailure { message = it.message ?: "Penjualan belum berhasil." }
+            submitting = false
+        }
+    }
+
+    LaunchedEffect(token) { refresh() }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Sesi kas", style = MaterialTheme.typography.titleMedium)
+                if (data?.cashSession != null) {
+                    Text("Terbuka sejak ${data!!.cashSession!!.openedTime} WITA")
+                    Text("Saldo awal: ${PosApi.formatRupiah(data!!.cashSession!!.openingBalance)}")
+                } else {
+                    Text("Belum ada sesi kas terbuka. Pembayaran tunai belum dapat diterima.")
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Menu tersedia", style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { refresh() }, enabled = !loading) { Text("Perbarui") }
+        }
+        if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
+        if (data?.menu.isNullOrEmpty()) {
+            Text(if (loading) "Memuat menu…" else "Belum ada menu tersedia atau stok hari ini habis.")
+        } else {
+            data!!.menu.forEach { item ->
+                val quantity = cart[item.id] ?: 0
+                Card(Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(item.name, style = MaterialTheme.typography.titleSmall)
+                            Text("${PosApi.formatRupiah(item.price)} • stok ${item.available}", style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (quantity == 0) {
+                            Button(onClick = { cart = cart + (item.id to 1) }) { Text("Tambah") }
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = {
+                                    cart = if (quantity <= 1) cart - item.id else cart + (item.id to quantity - 1)
+                                }) { Text("−") }
+                                Text(quantity.toString())
+                                TextButton(
+                                    onClick = { cart = cart + (item.id to quantity + 1) },
+                                    enabled = quantity < item.available
+                                ) { Text("+") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Ringkasan transaksi", style = MaterialTheme.typography.titleMedium)
+                Text("Total: ${PosApi.formatRupiah(total)}", style = MaterialTheme.typography.titleLarge)
+                listOf(
+                    null to "Belum dibayar",
+                    "CASH" to "Tunai",
+                    "BANK_TRANSFER" to "Transfer bank",
+                    "QRIS" to "QRIS",
+                    "OTHER" to "Lainnya"
+                ).forEach { (method, label) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = paymentMethod == method, onClick = { paymentMethod = method })
+                        Text(label)
+                    }
+                }
+                if (paymentMethod != null) {
+                    OutlinedTextField(
+                        value = paymentAmount,
+                        onValueChange = { paymentAmount = it.filter(Char::isDigit) },
+                        label = { Text("Jumlah dibayar (Rp)") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = paymentReference,
+                        onValueChange = { paymentReference = it },
+                        label = { Text("Referensi (opsional)") },
+                        singleLine = true
+                    )
+                }
+                if (message != null) Text(message!!, color = MaterialTheme.colorScheme.primary)
+                Button(
+                    onClick = { checkout() },
+                    enabled = !submitting && cart.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (submitting) "Menyimpan…" else "Selesaikan penjualan")
+                }
+            }
+        }
+    }
+}
