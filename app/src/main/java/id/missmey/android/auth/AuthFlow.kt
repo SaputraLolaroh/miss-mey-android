@@ -75,7 +75,7 @@ fun MissMeyRoot() {
             actionLabel = "Coba lagi",
             onAction = { checking = true; sessionError = null; retryVersion++ },
             secondaryLabel = "Keluar",
-            onSecondary = { SessionStore.clear(context); token = null }
+            onSecondary = { val current = token; scope.launch { if (current != null) withContext(Dispatchers.IO) { runCatching { MobileApi.logout(current) } }; SessionStore.clear(context); token = null } }
         )
         token != null -> MissMeyWorkspace(staffName = staffName, staffRole = staffRole, token = token!!, onLogout = {
             val current = token
