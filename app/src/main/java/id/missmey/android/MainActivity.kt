@@ -59,6 +59,7 @@ import id.missmey.android.dashboard.DashboardApi
 import id.missmey.android.dashboard.DashboardSummary
 import id.missmey.android.orders.OrderCard
 import id.missmey.android.orders.OrdersApi
+import id.missmey.android.pos.PosScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -494,24 +495,7 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                     )
                 }
             } else if (selected == AppSection.POS) {
-                item {
-                    Text(
-                        when (selected) {
-                            AppSection.DASHBOARD -> ""
-                            AppSection.ORDERS -> "Daftar pesanan, antrean, pembayaran, dan status pengambilan akan terhubung ke backend website."
-                            AppSection.POS -> "Kasir, transaksi, pembayaran, sesi kas, dan cetak struk akan dibangun pada modul POS."
-                            AppSection.MORE -> ""
-                        },
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-                item {
-                    Text(
-                        "Status integrasi: fondasi aplikasi. Fitur operasional belum diaktifkan sebelum API yang aman tersedia.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                }
+                item { PosScreen(sessionToken) }
             }
         }
     }
