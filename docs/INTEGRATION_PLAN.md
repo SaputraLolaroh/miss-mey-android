@@ -1,25 +1,24 @@
 # Rencana Integrasi Penuh Miss Mey Android
 
 ## Aturan utama
-
 - Repository Android dan website dipisahkan.
-- Website `miss-mey-bms` tetap menjadi backend utama.
-- Neon hanya diakses oleh backend website, tidak langsung dari APK.
-- Semua operasi sensitif harus melewati autentikasi, pemeriksaan peran, validasi, transaksi database, dan audit di server.
+- Website `miss-mey-bms` tetap menjadi backend utama dan sumber data.
+- Neon hanya diakses backend website, tidak langsung dari APK.
+- Website mempertahankan cookie session yang sudah berjalan.
+- API mobile ditambahkan di namespace terpisah `/api/mobile/v1/**` dan memakai autentikasi native yang dapat dicabut.
+- Semua operasi sensitif melewati pemeriksaan peran, validasi, transaksi database, idempotensi, dan audit di server.
 - Jangan mengubah perilaku website yang sudah berjalan hanya demi menyederhanakan aplikasi Android.
-- Endpoint mobile ditambahkan secara kompatibel dan diuji terhadap website sebelum dipakai aplikasi.
 
 ## Pemetaan fitur website ke Android
-
 | Modul website | Modul Android yang direncanakan |
 |---|---|
 | Ringkasan | Dashboard penjualan, antrean, stok, produksi, dan indikator usaha |
 | Operasional | Pengaturan hari buka, jam layanan, dan operasional |
-| Kasir POS | Keranjang, pembayaran, diskon yang diizinkan, sesi kas, dan struk |
+| Kasir POS | Keranjang, pembayaran, sesi kas, rekonsiliasi, dan struk |
 | Integrasi POS | Impor CSV, riwayat impor, dan deduplikasi transaksi |
 | Pesanan | Daftar pesanan, detail, verifikasi transfer, status, dan antrean |
 | Riwayat penjualan | Penjualan, pembayaran, detail item, refund, dan cetak ulang |
-| Produksi | Kloter, rencana, hasil, transfer, waste, dan stok siap jual |
+| Produksi | Kloter 1 dan 2, rencana, hasil, transfer, waste, dan stok siap jual |
 | Resep & HPP | Bahan, satuan, resep berversi, batch, tenaga kerja, overhead, dan HPP |
 | Persediaan | Pemasok, pembelian, stok opname, dan buku pergerakan |
 | Menu harian | Produk, variasi, ketersediaan, kuantitas, dan publikasi menu |
@@ -28,36 +27,33 @@
 | Notifikasi | Notifikasi sesuai peran, status pesanan, dan aktivitas penting |
 | Audit | Jejak aktivitas dan alasan tindakan sensitif |
 
+## Temuan audit backend
+Lihat `docs/BACKEND_AUDIT.md`. Temuan penting: autentikasi website saat ini berbasis cookie 8 jam; belum ditemukan bearer token native; sejumlah halaman admin membaca SQL langsung di server sehingga endpoint baca mobile masih perlu dibuat. README website menyebut 42 migrasi, sedangkan repository saat audit sudah memuat file migrasi sampai nomor 0064.
+
 ## Tahapan implementasi
+1. Selesaikan audit seluruh route handler, halaman baca, aturan peran, dan fungsi SQL.
+2. Rancang dan implementasikan sesi mobile terpisah, dapat dicabut, dan tidak mengubah sesi cookie website.
+3. Buat endpoint baca dashboard dan pesanan terlebih dahulu.
+4. Implementasikan pesanan, antrean, verifikasi pembayaran, dan status dengan transaksi/idempotensi.
+5. Implementasikan POS, sesi kas, dan riwayat penjualan.
+6. Implementasikan produksi, kloter 1/2, persediaan, pembelian, resep, dan HPP.
+7. Implementasikan menu harian, operasional, pemasaran, keuangan, dan laporan.
+8. Implementasikan notifikasi, audit, sinkronisasi, serta pemulihan sesi.
+9. Lengkapi printer ESC/POS, uji AT-5805 pada beberapa Android, uji regresi website, lalu rilis APK.
 
-1. Audit seluruh halaman, server actions, validasi, dan skema database pada repository website.
-2. Definisikan kontrak API mobile berdasarkan operasi server yang sudah ada. Hindari membuat endpoint duplikat yang melewati aturan bisnis.
-3. Implementasikan autentikasi mobile dan manajemen sesi yang dapat dicabut.
-4. Implementasikan dashboard dan data baca terlebih dahulu.
-5. Implementasikan pesanan, antrean, dan pembayaran dengan transaksi/idempotensi.
-6. Implementasikan POS dan riwayat penjualan.
-7. Implementasikan produksi, persediaan, resep, dan HPP.
-8. Implementasikan menu harian, operasional, pemasaran, dan keuangan.
-9. Implementasikan notifikasi, audit, dan sinkronisasi.
-10. Lengkapi printer ESC/POS, uji perangkat, uji regresi, dan rilis APK.
-
-## Kontrak API yang harus dipastikan
-
-- Base URL produksi website dan versi API.
-- Login, logout, refresh/revalidasi sesi, serta peran pengguna.
-- Format error dan validasi.
-- Pagination, filter, dan rentang tanggal.
-- Idempotency key untuk pembayaran, penjualan, impor, refund, dan operasi stok.
-- Batasan akses tiap peran.
-- Format notifikasi dan strategi sinkronisasi.
-- Strategi kompatibilitas agar perubahan API tidak memutus website.
+## Prinsip autentikasi mobile
+- Jangan memakai password sebagai token atau menyimpan password setelah login.
+- Token sesi native harus acak kuat; server hanya menyimpan hash token.
+- Sediakan masa berlaku, logout/pencabutan per perangkat, dan pemeriksaan status akun/peran terbaru.
+- Simpan token di Android Keystore/penyimpanan terenkripsi.
+- Semua endpoint mobile memerlukan HTTPS dan respons `Cache-Control: no-store` untuk data privat.
+- Jangan pernah memasukkan DATABASE_URL, SESSION_SECRET, OWNER_SETUP_TOKEN, atau VAPID_PRIVATE_KEY ke APK.
 
 ## Kriteria penerimaan
-
-- Data yang dibuat di website terlihat konsisten di Android, dan sebaliknya.
-- Aturan harga, stok, antrean, kloter, pembayaran, dan HPP identik dengan backend website.
-- Tidak ada akses langsung APK ke Neon atau rahasia server.
-- Tindakan sensitif tercatat di audit trail.
-- Operasi transaksi aman dari klik ganda dan retry jaringan.
-- Website tetap lulus pemeriksaan dan tidak mengalami regresi.
-- Struk thermal diuji pada AT-5805 dan printer ESC/POS SPP lain.
+- Data website dan Android konsisten karena memakai backend/database yang sama.
+- Aturan harga, stok, antrean, kloter 1/2, pembayaran, dan HPP identik.
+- Setiap role hanya melihat dan menjalankan modul yang diizinkan.
+- Operasi transaksi aman terhadap klik ganda dan retry jaringan.
+- Website tetap lulus lint, TypeScript, build, dan uji regresi.
+- Struk thermal diuji pada AT-5805 serta printer ESC/POS SPP lain.
+- Tidak mengklaim APK siap sebelum build dan pengujian perangkat berhasil.
