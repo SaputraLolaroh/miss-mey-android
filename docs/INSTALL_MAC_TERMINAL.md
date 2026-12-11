@@ -2,7 +2,7 @@
 
 Panduan ini disiapkan untuk MacBook Intel lama (termasuk macOS Catalina). Build APK dilakukan di GitHub Actions agar MacBook tidak perlu menjalankan Android Studio/Gradle versi baru. MacBook dipakai untuk mengunduh APK dan memasangnya ke Android melalui ADB.
 
-> Catatan: APK yang dibangun dari fondasi saat ini masih versi awal. Login, data admin, dan sinkronisasi belum aktif sampai API mobile di website selesai dibuat. Jangan gunakan APK awal untuk transaksi operasional.
+> Catatan: APK debug terbaru sudah memuat modul admin utama dan dapat dibangun melalui GitHub Actions. Namun API mobile masih berada pada draft PR #25 di repository website; belum digabung, belum diterapkan ke database produksi, dan belum dirilis. Jangan gunakan APK untuk transaksi operasional sampai PR backend ditinjau, diuji pada staging, dan dirilis.
 
 ## A. Build APK di GitHub
 
