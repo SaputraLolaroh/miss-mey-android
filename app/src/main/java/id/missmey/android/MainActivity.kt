@@ -484,28 +484,30 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                                     }) { Text("Catat pembayaran") }
                                 }
                             }
-                            if (order.status in listOf("SUBMITTED", "QUEUED", "REVIEWING")) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = {
-                                        transferVerified = false
-                                        paymentReference = ""
-                                        orderToConfirm = order
-                                    }) { Text("Konfirmasi") }
-                                    TextButton(onClick = {
-                                        rejectReason = ""
-                                        orderToReject = order
-                                    }) { Text("Tolak") }
+                            if (!showOrderHistory) {
+                                if (order.status in listOf("SUBMITTED", "QUEUED", "REVIEWING")) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = {
+                                            transferVerified = false
+                                            paymentReference = ""
+                                            orderToConfirm = order
+                                        }) { Text("Konfirmasi") }
+                                        TextButton(onClick = {
+                                            rejectReason = ""
+                                            orderToReject = order
+                                        }) { Text("Tolak") }
+                                    }
+                                } else if (order.status == "CONFIRMED" || order.status == "PARTIALLY_CONFIRMED") {
+                                    Button(
+                                        onClick = { executeOrderAction { OrdersApi.updateStatus(sessionToken, order.id, "READY") } },
+                                        enabled = !orderActionLoading
+                                    ) { Text("Siap diambil") }
+                                } else if (order.status == "READY") {
+                                    Button(
+                                        onClick = { executeOrderAction { OrdersApi.updateStatus(sessionToken, order.id, "COMPLETED") } },
+                                        enabled = !orderActionLoading
+                                    ) { Text("Selesaikan pesanan") }
                                 }
-                            } else if (order.status == "CONFIRMED" || order.status == "PARTIALLY_CONFIRMED") {
-                                Button(
-                                    onClick = { executeOrderAction { OrdersApi.updateStatus(sessionToken, order.id, "READY") } },
-                                    enabled = !orderActionLoading
-                                ) { Text("Siap diambil") }
-                            } else if (order.status == "READY") {
-                                Button(
-                                    onClick = { executeOrderAction { OrdersApi.updateStatus(sessionToken, order.id, "COMPLETED") } },
-                                    enabled = !orderActionLoading
-                                ) { Text("Selesaikan pesanan") }
                             }
                         }
                     }
