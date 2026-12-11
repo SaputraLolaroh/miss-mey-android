@@ -77,11 +77,11 @@ Koneksi Wi-Fi ADB hanya untuk jaringan tepercaya. Setelah selesai, matikan mode 
 
 1. Nyalakan printer.
 2. Pasangkan AT-5805 melalui pengaturan Bluetooth Android.
-3. Buka Miss Mey Android, bagian **Lainnya / Printer Bluetooth**.
+3. Buka Miss Mey Android, bagian **Lainnya**, pilih **Printer Bluetooth**.
 4. Pilih printer yang sudah dipasangkan dan jalankan tes cetak.
+5. Setelah transaksi POS berhasil, aplikasi menampilkan opsi **Cetak struk 58 mm**. Uji hasil cetak langsung; keberhasilan pengiriman Bluetooth belum menjamin hasil kertas sudah tepat.
 
-Hasil tes perlu diperiksa langsung. Dukungan SPP/ESC-POS bergantung pada firmware printer; tes cetak tidak membuktikan semua format struk produksi sudah benar.
-
+Hasil tes perlu diperiksa langsung. Dukungan SPP/ESC-POS bergantung pada firmware printer.
 ## Troubleshooting singkat
 
 - **Tidak ada perangkat:** coba kabel USB data lain dan port USB lain.
