@@ -83,6 +83,12 @@ Semua endpoint kasir dan kas hanya tersedia untuk OWNER dan OPERATIONS. Server t
 
 Penyelesaian batch wajib mengirim hasil aktual, produk gagal, dan pemakaian aktual setiap bahan. Server menghitung stok dan HPP; Android tidak menghitung atau mengubah saldo stok sendiri.
 
+## Menu harian
+
+- `GET /menu?date=YYYY-MM-DD`: status menu, item, harga, stok, dan katalog aktif.
+- `POST /menu`: simpan draf atau terbitkan menu cepat dengan `stockQuantities.salt` dan `stockQuantities.tarobun`.
+- Menu cepat memakai semua varian katalog yang telah disetel pada website; jumlah stok ditentukan per kelompok Salt Bread dan Taro Bun. Hanya OWNER dapat menerbitkan; OPERATIONS hanya dapat menyimpan draf.
+
 ## Resep dan HPP
 
 - `GET /recipes`: daftar produk, bahan aktif, riwayat versi resep, dan estimasi HPP. Biaya hanya dikembalikan untuk OWNER.
