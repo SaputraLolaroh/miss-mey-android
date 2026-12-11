@@ -499,6 +499,78 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
             }
         }
     }
+
+    if (orderToConfirm != null) {
+        val order = orderToConfirm!!
+        AlertDialog(
+            onDismissRequest = { if (!orderActionLoading) orderToConfirm = null },
+            title = { Text("Konfirmasi ${order.orderNumber}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Konfirmasi seluruh jumlah pesanan setelah memastikan stok produksi tersedia.")
+                    if (order.requiresTransferVerification) {
+                        Row {
+                            Checkbox(checked = transferVerified, onCheckedChange = { transferVerified = it })
+                            Text("Saya sudah memeriksa mutasi rekening dan dana transfer benar-benar diterima.")
+                        }
+                        OutlinedTextField(
+                            value = paymentReference,
+                            onValueChange = { paymentReference = it },
+                            label = { Text("Referensi transfer (opsional)") },
+                            singleLine = true
+                        )
+                    } else {
+                        Text("Pembayaran dilakukan saat pengambilan.")
+                    }
+                    Text("Total: ${OrdersApi.formatRupiah(order.requestedTotal)}")
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !orderActionLoading && (!order.requiresTransferVerification || transferVerified),
+                    onClick = {
+                        executeOrderAction { OrdersApi.confirm(sessionToken, order.id, order.items, transferVerified, paymentReference) }
+                        orderToConfirm = null
+                    }
+                ) { Text(if (orderActionLoading) "Memproses…" else "Konfirmasi penuh") }
+            },
+            dismissButton = {
+                TextButton(onClick = { orderToConfirm = null }, enabled = !orderActionLoading) { Text("Batal") }
+            }
+        )
+    }
+
+    if (orderToReject != null) {
+        val order = orderToReject!!
+        AlertDialog(
+            onDismissRequest = { if (!orderActionLoading) orderToReject = null },
+            title = { Text("Tolak ${order.orderNumber}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Tuliskan alasan penolakan. Alasan akan dicatat pada pesanan.")
+                    OutlinedTextField(
+                        value = rejectReason,
+                        onValueChange = { rejectReason = it },
+                        label = { Text("Alasan penolakan") },
+                        minLines = 2,
+                        maxLines = 4
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !orderActionLoading && rejectReason.trim().length >= 3,
+                    onClick = {
+                        executeOrderAction { OrdersApi.reject(sessionToken, order.id, rejectReason.trim()) }
+                        orderToReject = null
+                    }
+                ) { Text(if (orderActionLoading) "Memproses…" else "Tolak pesanan") }
+            },
+            dismissButton = {
+                TextButton(onClick = { orderToReject = null }, enabled = !orderActionLoading) { Text("Batal") }
+            }
+        )
+    }
 }
 
 private fun sectionTitle(section: AppSection): String = when (section) {
