@@ -29,7 +29,11 @@ import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -166,6 +170,13 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
     var orders by remember { mutableStateOf<List<OrderCard>>(emptyList()) }
     var ordersLoading by remember { mutableStateOf(false) }
     var ordersError by remember { mutableStateOf<String?>(null) }
+    var orderToConfirm by remember { mutableStateOf<OrderCard?>(null) }
+    var orderToReject by remember { mutableStateOf<OrderCard?>(null) }
+    var transferVerified by remember { mutableStateOf(false) }
+    var paymentReference by remember { mutableStateOf("") }
+    var rejectReason by remember { mutableStateOf("") }
+    var orderActionLoading by remember { mutableStateOf(false) }
+    var orderActionMessage by remember { mutableStateOf<String?>(null) }
 
     fun refreshDashboard() {
         scope.launch {
@@ -174,6 +185,17 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
             val result = withContext(Dispatchers.IO) { runCatching { DashboardApi.load(sessionToken) } }
             result.onSuccess { dashboard = it }.onFailure { dashboardError = it.message ?: "Ringkasan belum dapat dimuat." }
             dashboardLoading = false
+        }
+    }
+
+    fun executeOrderAction(action: () -> String) {
+        scope.launch {
+            orderActionLoading = true
+            orderActionMessage = null
+            val result = withContext(Dispatchers.IO) { runCatching(action) }
+            orderActionMessage = result.fold({ it }, { it.message ?: "Aksi pesanan gagal." })
+            orderActionLoading = false
+            if (result.isSuccess) refreshOrders()
         }
     }
 
@@ -358,6 +380,7 @@ private fun MissMeyApp(staff: StaffProfile, sessionToken: String, onLogout: () -
                     }
                 }
                 if (ordersError != null) item { Text(ordersError!!, color = MaterialTheme.colorScheme.error) }
+                if (orderActionMessage != null) item { Text(orderActionMessage!!, color = MaterialTheme.colorScheme.primary) }
                 if (orders.isEmpty() && !ordersLoading && ordersError == null) {
                     item { Text("Belum ada pesanan aktif untuk tanggal usaha ini.") }
                 }
