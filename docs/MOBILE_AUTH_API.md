@@ -83,6 +83,12 @@ Semua endpoint kasir dan kas hanya tersedia untuk OWNER dan OPERATIONS. Server t
 
 Penyelesaian batch wajib mengirim hasil aktual, produk gagal, dan pemakaian aktual setiap bahan. Server menghitung stok dan HPP; Android tidak menghitung atau mengubah saldo stok sendiri.
 
+## Resep dan HPP
+
+- `GET /recipes`: daftar produk, bahan aktif, riwayat versi resep, dan estimasi HPP. Biaya hanya dikembalikan untuk OWNER.
+- `POST /recipes`: menyimpan versi resep sebagai draf atau menerbitkan versi untuk OWNER. BAKER hanya dapat membuat draf.
+- Estimasi biaya resep tidak menggantikan HPP aktual batch; HPP aktual dihitung backend dari pemakaian bahan saat batch diselesaikan.
+
 ## Peran
 
 - `OWNER`
