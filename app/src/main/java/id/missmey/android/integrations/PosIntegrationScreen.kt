@@ -161,7 +161,13 @@ fun PosIntegrationScreen(token:String) {
                 Button(onClick={
                     scope.launch{busy=true;error=null
                         val result=withContext(Dispatchers.IO){runCatching{PosIntegrationApi.create(token,provider.trim(),method,location)}}
-                        result.onSuccess{secret=it.optString("webhookSecret");webhookUrl=it.optString("webhookUrl");message=it.optString("message");refresh()}
+                        result.onSuccess{
+                            selected=it.optJSONObject("integration")?.optString("id").orEmpty()
+                            secret=it.optString("webhookSecret").takeIf{value->value.isNotBlank()&&value!="null"}.orEmpty()
+                            webhookUrl=it.optString("webhookUrl").takeIf{value->value.isNotBlank()&&value!="null"}.orEmpty()
+                            message=it.optString("message")
+                            refresh()
+                        }
                             .onFailure{error=it.message?:"Integrasi gagal dibuat."}
                         busy=false
                     }
