@@ -2,7 +2,7 @@
 
 Panduan ini disiapkan untuk MacBook Intel lama (termasuk macOS Catalina). Build APK dilakukan di GitHub Actions agar MacBook tidak perlu menjalankan Android Studio/Gradle versi baru. MacBook dipakai untuk mengunduh APK dan memasangnya ke Android melalui ADB.
 
-> Catatan: APK yang dibangun dari fondasi saat ini masih versi awal. Login, data admin, dan sinkronisasi belum aktif sampai API mobile di website selesai dibuat. Jangan gunakan APK awal untuk transaksi operasional.
+> Catatan: APK debug terbaru sudah memuat modul admin utama dan dapat dibangun melalui GitHub Actions. Namun API mobile masih berada pada draft PR #25 di repository website; belum digabung, belum diterapkan ke database produksi, dan belum dirilis. Jangan gunakan APK untuk transaksi operasional sampai PR backend ditinjau, diuji pada staging, dan dirilis.
 
 ## A. Build APK di GitHub
 
@@ -77,11 +77,11 @@ Koneksi Wi-Fi ADB hanya untuk jaringan tepercaya. Setelah selesai, matikan mode 
 
 1. Nyalakan printer.
 2. Pasangkan AT-5805 melalui pengaturan Bluetooth Android.
-3. Buka Miss Mey Android, bagian **Lainnya / Printer Bluetooth**.
+3. Buka Miss Mey Android, bagian **Lainnya**, pilih **Printer Bluetooth**.
 4. Pilih printer yang sudah dipasangkan dan jalankan tes cetak.
+5. Setelah transaksi POS berhasil, aplikasi menampilkan opsi **Cetak struk 58 mm**. Uji hasil cetak langsung; keberhasilan pengiriman Bluetooth belum menjamin hasil kertas sudah tepat.
 
-Hasil tes perlu diperiksa langsung. Dukungan SPP/ESC-POS bergantung pada firmware printer; tes cetak tidak membuktikan semua format struk produksi sudah benar.
-
+Hasil tes perlu diperiksa langsung. Dukungan SPP/ESC-POS bergantung pada firmware printer.
 ## Troubleshooting singkat
 
 - **Tidak ada perangkat:** coba kabel USB data lain dan port USB lain.

@@ -55,9 +55,16 @@ Jangan memasukkan `.env`, token pemilik, kata sandi, kredensial Neon, atau kunci
 
 - [x] Repository Android terpisah dibuat
 - [x] Fondasi Kotlin dan Jetpack Compose
-- [x] Kerangka izin Bluetooth dan koneksi printer SPP
-- [ ] Kontrak API mobile yang aman pada website
-- [ ] Login dan sinkronisasi sesi
-- [ ] Implementasi modul admin secara bertahap
-- [ ] Uji cetak AT-5805 pada beberapa perangkat Android
-- [ ] Pengujian menyeluruh dan rilis APK
+- [x] Login staf, bearer session, penyimpanan token Android Keystore
+- [x] Dashboard, pesanan, POS, kas, produksi, kloter 1–2
+- [x] Persediaan, pembelian, penyesuaian, resep dan HPP
+- [x] Menu harian, integrasi POS/CSV, keuangan, pemasaran, notifikasi
+- [x] Cetak struk POS 58 mm melalui Bluetooth SPP/ESC-POS
+- [x] GitHub Actions berhasil membangun APK debug
+- [x] Fondasi API mobile pada PR website #25 (masih draft, belum dirilis)
+- [ ] Review dan merge PR, uji migrasi pada staging, lalu deployment API
+- [ ] Uji alur transaksi dan regresi website dengan akun staging
+- [ ] Uji cetak struk AT-5805 secara fisik dan kompatibilitas Android
+- [ ] Pengujian menyeluruh dan rilis APK bertanda tangan
+
+**Jangan gunakan APK debug untuk transaksi nyata sebelum API mobile dirilis dan pengujian staging/perangkat selesai.**
