@@ -95,6 +95,13 @@ Penyelesaian batch wajib mengirim hasil aktual, produk gagal, dan pemakaian aktu
 - `POST /recipes`: menyimpan versi resep sebagai draf atau menerbitkan versi untuk OWNER. BAKER hanya dapat membuat draf.
 - Estimasi biaya resep tidak menggantikan HPP aktual batch; HPP aktual dihitung backend dari pemakaian bahan saat batch diselesaikan.
 
+## Integrasi POS eksternal
+
+- `GET /pos-integrations`: integrasi POS, katalog produk, pemetaan, dan riwayat sinkronisasi.
+- `POST /pos-integrations`: `CREATE` untuk mendaftarkan provider, `MAP` untuk memetakan kode produk, dan `IMPORT` untuk mengimpor transaksi CSV yang telah diparsing aplikasi.
+- ID transaksi eksternal menjadi kunci deduplikasi. Impor CSV tetap mengikuti validasi tanggal bisnis, pemetaan, stok, sesi kas, dan pembayaran pada backend website.
+- Token API/webhook hanya ditampilkan saat integrasi dibuat; simpan secara aman.
+
 ## Keuangan, pemasaran, dan notifikasi
 
 - `GET /finance`: laporan bulanan, penjualan, HPP, laba, pengeluaran, pembayaran, modal, dan rekonsiliasi kas. Hanya OWNER.
